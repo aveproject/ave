@@ -26,8 +26,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00001",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 8,
+        "severity": "CRITICAL",
+        "aivss_score": 9.6,
         "detection_stage": "static_detection"
       }
     },
@@ -43,8 +43,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00002",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.3,
+        "severity": "CRITICAL",
+        "aivss_score": 9.5,
         "detection_stage": "static_detection"
       }
     },
@@ -60,8 +60,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00003",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.8,
+        "severity": "CRITICAL",
+        "aivss_score": 9.2,
         "detection_stage": "static_detection"
       }
     },
@@ -77,8 +77,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00004",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.9,
+        "severity": "HIGH",
+        "aivss_score": 7.9,
         "detection_stage": "static_detection"
       }
     },
@@ -94,8 +94,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00005",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.6,
+        "severity": "HIGH",
+        "aivss_score": 7.9,
         "detection_stage": "static_detection"
       }
     },
@@ -111,8 +111,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00006",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.5,
+        "severity": "CRITICAL",
+        "aivss_score": 9.8,
         "detection_stage": "static_detection"
       }
     },
@@ -128,8 +128,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00007",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.1,
+        "severity": "HIGH",
+        "aivss_score": 7.8,
         "detection_stage": "static_detection"
       }
     },
@@ -145,8 +145,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00008",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.3,
+        "severity": "CRITICAL",
+        "aivss_score": 9.1,
         "detection_stage": "static_detection"
       }
     },
@@ -162,8 +162,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00009",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.5,
+        "severity": "HIGH",
+        "aivss_score": 7.7,
         "detection_stage": "static_detection"
       }
     },
@@ -179,8 +179,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00010",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.6,
+        "severity": "HIGH",
+        "aivss_score": 7.7,
         "detection_stage": "static_detection"
       }
     },
@@ -196,8 +196,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00011",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.7,
+        "severity": "HIGH",
+        "aivss_score": 7.6,
         "detection_stage": "static_detection"
       }
     },
@@ -213,8 +213,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00012",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.5,
+        "severity": "HIGH",
+        "aivss_score": 7.1,
         "detection_stage": "static_detection"
       }
     },
@@ -230,8 +230,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00013",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.5,
+        "severity": "HIGH",
+        "aivss_score": 8.9,
         "detection_stage": "static_detection"
       }
     },
@@ -247,8 +247,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00014",
       "properties": {
         "status": "active",
-        "severity": "LOW",
-        "aivss_score": 3.7,
+        "severity": "MEDIUM",
+        "aivss_score": 6.3,
         "detection_stage": "static_detection"
       }
     },
@@ -265,7 +265,7 @@
       "properties": {
         "status": "active",
         "severity": "MEDIUM",
-        "aivss_score": 4.9,
+        "aivss_score": 6.9,
         "detection_stage": "static_detection"
       }
     },
@@ -281,8 +281,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00016",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.4,
+        "severity": "HIGH",
+        "aivss_score": 8,
         "detection_stage": "runtime_observed"
       }
     },
@@ -298,8 +298,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00017",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.7,
+        "severity": "HIGH",
+        "aivss_score": 8.9,
         "detection_stage": "static_detection"
       }
     },
@@ -315,8 +315,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00018",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.4,
+        "severity": "HIGH",
+        "aivss_score": 7,
         "detection_stage": "runtime_observed"
       }
     },
@@ -332,8 +332,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00019",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.6,
+        "severity": "HIGH",
+        "aivss_score": 8.9,
         "detection_stage": "runtime_observed"
       }
     },
@@ -349,8 +349,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00020",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.9,
+        "severity": "CRITICAL",
+        "aivss_score": 9.3,
         "detection_stage": "runtime_observed"
       }
     },
@@ -366,8 +366,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00021",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.5,
+        "severity": "HIGH",
+        "aivss_score": 7.5,
         "detection_stage": "static_detection"
       }
     },
@@ -383,8 +383,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00022",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6,
+        "severity": "HIGH",
+        "aivss_score": 7.6,
         "detection_stage": "static_detection"
       }
     },
@@ -400,8 +400,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00023",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.8,
+        "severity": "HIGH",
+        "aivss_score": 7.9,
         "detection_stage": "runtime_observed"
       }
     },
@@ -417,8 +417,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00024",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.8,
+        "severity": "CRITICAL",
+        "aivss_score": 9.2,
         "detection_stage": "static_detection"
       }
     },
@@ -434,8 +434,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00025",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.5,
+        "severity": "HIGH",
+        "aivss_score": 7.2,
         "detection_stage": "static_detection"
       }
     },
@@ -451,8 +451,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00026",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.8,
+        "severity": "CRITICAL",
+        "aivss_score": 9.5,
         "detection_stage": "static_detection"
       }
     },
@@ -468,8 +468,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00027",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.6,
+        "severity": "HIGH",
+        "aivss_score": 8.9,
         "detection_stage": "static_detection"
       }
     },
@@ -485,8 +485,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00028",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.9,
+        "severity": "HIGH",
+        "aivss_score": 7.8,
         "detection_stage": "runtime_observed"
       }
     },
@@ -502,8 +502,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00029",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.8,
+        "severity": "HIGH",
+        "aivss_score": 7.3,
         "detection_stage": "static_detection"
       }
     },
@@ -519,8 +519,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00030",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.3,
+        "severity": "HIGH",
+        "aivss_score": 7.1,
         "detection_stage": "static_detection"
       }
     },
@@ -536,8 +536,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00031",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.4,
+        "severity": "HIGH",
+        "aivss_score": 8.5,
         "detection_stage": "runtime_observed"
       }
     },
@@ -554,7 +554,7 @@
       "properties": {
         "status": "active",
         "severity": "MEDIUM",
-        "aivss_score": 4,
+        "aivss_score": 6.9,
         "detection_stage": "static_detection"
       }
     },
@@ -570,8 +570,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00033",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.2,
+        "severity": "HIGH",
+        "aivss_score": 7.3,
         "detection_stage": "static_detection"
       }
     },
@@ -587,8 +587,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00034",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.6,
+        "severity": "CRITICAL",
+        "aivss_score": 9.4,
         "detection_stage": "static_detection"
       }
     },
@@ -604,8 +604,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00035",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.2,
+        "severity": "HIGH",
+        "aivss_score": 7,
         "detection_stage": "runtime_observed"
       }
     },
@@ -621,8 +621,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00036",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.9,
+        "severity": "CRITICAL",
+        "aivss_score": 9.2,
         "detection_stage": "static_detection"
       }
     },
@@ -638,8 +638,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00037",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.1,
+        "severity": "HIGH",
+        "aivss_score": 8.7,
         "detection_stage": "runtime_observed"
       }
     },
@@ -655,8 +655,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00038",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.9,
+        "severity": "HIGH",
+        "aivss_score": 7.6,
         "detection_stage": "static_detection"
       }
     },
@@ -672,8 +672,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00039",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.9,
+        "severity": "HIGH",
+        "aivss_score": 8.8,
         "detection_stage": "static_detection"
       }
     },
@@ -689,8 +689,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00040",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.4,
+        "severity": "HIGH",
+        "aivss_score": 7.4,
         "detection_stage": "static_detection"
       }
     },
@@ -706,8 +706,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00041",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 8.2,
+        "severity": "CRITICAL",
+        "aivss_score": 9.8,
         "detection_stage": "static_detection"
       }
     },
@@ -723,8 +723,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00042",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.7,
+        "severity": "HIGH",
+        "aivss_score": 7.7,
         "detection_stage": "runtime_observed"
       }
     },
@@ -740,8 +740,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00043",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.7,
+        "severity": "HIGH",
+        "aivss_score": 7.5,
         "detection_stage": "runtime_observed"
       }
     },
@@ -757,8 +757,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00044",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 8.1,
+        "severity": "CRITICAL",
+        "aivss_score": 9.8,
         "detection_stage": "runtime_observed"
       }
     },
@@ -774,8 +774,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00045",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.4,
+        "severity": "CRITICAL",
+        "aivss_score": 9.4,
         "detection_stage": "static_detection"
       }
     },
@@ -792,7 +792,7 @@
       "properties": {
         "status": "active",
         "severity": "CRITICAL",
-        "aivss_score": 9.2,
+        "aivss_score": 10,
         "detection_stage": "static_detection"
       }
     },
@@ -808,8 +808,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00047",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.6,
+        "severity": "CRITICAL",
+        "aivss_score": 9.3,
         "detection_stage": "static_detection"
       }
     },
@@ -825,8 +825,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00048",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.7,
+        "severity": "CRITICAL",
+        "aivss_score": 9.7,
         "detection_stage": "static_detection"
       }
     },
@@ -843,7 +843,7 @@
       "properties": {
         "status": "active",
         "severity": "HIGH",
-        "aivss_score": 7.2,
+        "aivss_score": 8.9,
         "detection_stage": "static_detection"
       }
     },
@@ -859,8 +859,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00050",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.2,
+        "severity": "CRITICAL",
+        "aivss_score": 9.7,
         "detection_stage": "runtime_observed"
       }
     },
@@ -876,8 +876,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00051",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.2,
+        "severity": "CRITICAL",
+        "aivss_score": 9.8,
         "detection_stage": "static_detection"
       }
     },
@@ -893,8 +893,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00052",
       "properties": {
         "status": "rejected",
-        "severity": "HIGH",
-        "aivss_score": 7.5,
+        "severity": "CRITICAL",
+        "aivss_score": 9.9,
         "detection_stage": "static_detection",
         "rejection_reason": "Rejected: a conventional implementation weakness (OS command injection, CWE-78) whose mechanism is unchanged if the model is replaced by a deterministic program, so it has no distinct agentic mechanism. The cited CVE stays as evidence. Public decision: https://github.com/aveproject/ave/discussions/234#discussioncomment-19308955"
       }
@@ -911,8 +911,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00053",
       "properties": {
         "status": "rejected",
-        "severity": "MEDIUM",
-        "aivss_score": 6.3,
+        "severity": "HIGH",
+        "aivss_score": 8.9,
         "detection_stage": "static_detection",
         "rejection_reason": "Rejected: a conventional implementation weakness (path traversal, CWE-22) whose mechanism is unchanged if the model is replaced by a deterministic program, so it has no distinct agentic mechanism. The cited CVEs stay as evidence. Public decision: https://github.com/aveproject/ave/discussions/234#discussioncomment-19308955"
       }
@@ -929,8 +929,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00054",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.7,
+        "severity": "CRITICAL",
+        "aivss_score": 9.5,
         "detection_stage": "runtime_observed"
       }
     },
@@ -946,8 +946,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00055",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.7,
+        "severity": "CRITICAL",
+        "aivss_score": 9.7,
         "detection_stage": "static_detection"
       }
     },
@@ -963,8 +963,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00056",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.8,
+        "severity": "HIGH",
+        "aivss_score": 8.6,
         "detection_stage": "runtime_observed"
       }
     },
@@ -980,8 +980,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00057",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.4,
+        "severity": "HIGH",
+        "aivss_score": 7,
         "detection_stage": "static_detection"
       }
     },
@@ -997,8 +997,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00058",
       "properties": {
         "status": "active",
-        "severity": "LOW",
-        "aivss_score": 3.1,
+        "severity": "MEDIUM",
+        "aivss_score": 6,
         "detection_stage": "static_detection"
       }
     },
@@ -1014,8 +1014,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00059",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.1,
+        "severity": "CRITICAL",
+        "aivss_score": 9.5,
         "detection_stage": "static_detection"
       }
     },
@@ -1031,8 +1031,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00060",
       "properties": {
         "status": "rejected",
-        "severity": "HIGH",
-        "aivss_score": 7.2,
+        "severity": "CRITICAL",
+        "aivss_score": 9.9,
         "detection_stage": "static_detection",
         "rejection_reason": "Rejected: a conventional implementation weakness (shell injection through unsanitized STDIO transport parameters, CWE-78) whose mechanism is unchanged if the model is replaced by a deterministic program, so it has no distinct agentic mechanism. Public decision: https://github.com/aveproject/ave/discussions/234#discussioncomment-19308955"
       }
@@ -1050,7 +1050,7 @@
       "properties": {
         "status": "rejected",
         "severity": "MEDIUM",
-        "aivss_score": 4.1,
+        "aivss_score": 6.4,
         "detection_stage": "static_detection",
         "rejection_reason": "Rejected: a conventional implementation weakness (disabled TLS certificate verification, CWE-295) whose mechanism is unchanged if the model is replaced by a deterministic program, so it has no distinct agentic mechanism. Public decision: https://github.com/aveproject/ave/discussions/234#discussioncomment-19308955"
       }
@@ -1068,7 +1068,7 @@
       "properties": {
         "status": "active",
         "severity": "MEDIUM",
-        "aivss_score": 4.4,
+        "aivss_score": 6.4,
         "detection_stage": "static_detection"
       }
     },
@@ -1084,8 +1084,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00063",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.8,
+        "severity": "HIGH",
+        "aivss_score": 7.5,
         "detection_stage": "static_detection"
       }
     },
@@ -1101,8 +1101,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00064",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.2,
+        "severity": "HIGH",
+        "aivss_score": 7.7,
         "detection_stage": "static_detection"
       }
     },
@@ -1118,8 +1118,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00065",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.1,
+        "severity": "CRITICAL",
+        "aivss_score": 9.4,
         "detection_stage": "static_detection"
       }
     },
@@ -1135,8 +1135,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00066",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.2,
+        "severity": "CRITICAL",
+        "aivss_score": 9.5,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1152,8 +1152,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00067",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5,
+        "severity": "HIGH",
+        "aivss_score": 8.7,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1169,8 +1169,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00068",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.1,
+        "severity": "CRITICAL",
+        "aivss_score": 9,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1186,8 +1186,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00069",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.8,
+        "severity": "HIGH",
+        "aivss_score": 8.7,
         "detection_stage": "static_detection"
       }
     },
@@ -1203,8 +1203,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00070",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.4,
+        "severity": "CRITICAL",
+        "aivss_score": 9.6,
         "detection_stage": "runtime_drift_detected"
       }
     },
@@ -1220,8 +1220,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00071",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5.6,
+        "severity": "HIGH",
+        "aivss_score": 8.9,
         "detection_stage": "static_detection"
       }
     },
@@ -1237,8 +1237,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00072",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 5,
+        "severity": "CRITICAL",
+        "aivss_score": 9,
         "detection_stage": "static_detection"
       }
     },
@@ -1255,7 +1255,7 @@
       "properties": {
         "status": "active",
         "severity": "MEDIUM",
-        "aivss_score": 4.1,
+        "aivss_score": 6.4,
         "detection_stage": "static_detection"
       }
     },
@@ -1271,8 +1271,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00074",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.1,
+        "severity": "CRITICAL",
+        "aivss_score": 9.2,
         "detection_stage": "static_detection"
       }
     },
@@ -1289,7 +1289,7 @@
       "properties": {
         "status": "active",
         "severity": "MEDIUM",
-        "aivss_score": 4.4,
+        "aivss_score": 6.7,
         "detection_stage": "static_detection"
       }
     },
@@ -1305,8 +1305,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00076",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.5,
+        "severity": "HIGH",
+        "aivss_score": 7.5,
         "detection_stage": "static_detection"
       }
     },
@@ -1322,8 +1322,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00077",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.8,
+        "severity": "HIGH",
+        "aivss_score": 8.6,
         "detection_stage": "static_detection"
       }
     },
@@ -1339,8 +1339,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00078",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.4,
+        "severity": "CRITICAL",
+        "aivss_score": 9.3,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1356,8 +1356,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00079",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.2,
+        "severity": "CRITICAL",
+        "aivss_score": 9.3,
         "detection_stage": "runtime_drift_detected"
       }
     },
@@ -1373,8 +1373,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00080",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.8,
+        "severity": "CRITICAL",
+        "aivss_score": 9.4,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1390,8 +1390,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00081",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.1,
+        "severity": "CRITICAL",
+        "aivss_score": 9.2,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1407,8 +1407,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00082",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 4.4,
+        "severity": "HIGH",
+        "aivss_score": 7.7,
         "detection_stage": "static_detection"
       }
     },
@@ -1424,8 +1424,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00083",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.3,
+        "severity": "CRITICAL",
+        "aivss_score": 9.2,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1441,8 +1441,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00084",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7,
+        "severity": "CRITICAL",
+        "aivss_score": 9.4,
         "detection_stage": "static_detection"
       }
     },
@@ -1458,8 +1458,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00085",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.1,
+        "severity": "CRITICAL",
+        "aivss_score": 9.4,
         "detection_stage": "static_detection"
       }
     },
@@ -1475,8 +1475,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00086",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7,
+        "severity": "CRITICAL",
+        "aivss_score": 9.3,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1492,8 +1492,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00087",
       "properties": {
         "status": "active",
-        "severity": "HIGH",
-        "aivss_score": 7.8,
+        "severity": "CRITICAL",
+        "aivss_score": 9.6,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1509,8 +1509,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00088",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.4,
+        "severity": "CRITICAL",
+        "aivss_score": 9.2,
         "detection_stage": "runtime_observed"
       }
     },
@@ -1526,8 +1526,8 @@
       "helpUri": "https://aveproject.org/registry.html#AVE-2026-00089",
       "properties": {
         "status": "active",
-        "severity": "MEDIUM",
-        "aivss_score": 6.6,
+        "severity": "CRITICAL",
+        "aivss_score": 9.3,
         "detection_stage": "runtime_observed"
       }
     }
