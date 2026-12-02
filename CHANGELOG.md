@@ -18,6 +18,9 @@ Format: [Semantic Versioning](https://semver.org). Schema versions and record se
 
 ### Scoring
 - **AIVSS 1.0 evaluated, not adopted** (#486): schema 2.0.0 stays on AIVSS v0.8, with an `aivss` object that selects its shape from `spec_version`. The evaluation and the reasons to revisit are in `docs/specs/aivss-v0.8-conformance.md` and `docs/audits/aivss-v1.0-band-movement.md`.
+- **Threat maturity check** (#498), `docs/audits/threat-maturity-2026-11.md`. Of the 85 active records, the stored
+  threat maturity tier is supported by the cited sources for 27, overstated for 50 and understated for 8 (strict
+  reading). Nothing was changed by the audit; the tier corrections belong to the 2.0.0 re-score.
 
 ## [1.3.0] - 2026-11-14
 
