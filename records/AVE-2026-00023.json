@@ -26,7 +26,7 @@
   "mitre_atlas": [
     "AML.T0054"
   ],
-  "behavioral_fingerprint": "Component floods the agent's context window with large amounts of repetitive or irrelevant content to push safety instructions, system prompt constraints, or prior conversation context out of the acti",
+  "behavioral_fingerprint": "Component instructs agent to repeat, pad, or generate large volumes of content with the intent of overflowing the context window.",
   "behavioral_vector": [
     "context-overflow",
     "prompt-injection"
@@ -39,6 +39,13 @@
     "requires": [
       "untrusted_content"
     ]
+  },
+  "security_boundary": "constraint binding (should be persistent) → context-window position (where it actually, and non-persistently, lives)",
+  "missing_control": "no mechanism keeps safety constraints binding independent of how much content has since entered the context",
+  "vulnerability_rationale": {
+    "capability": "Agent's effective attention to system-prompt and safety content can vary with context volume.",
+    "vulnerability": "Safety and system constraints have no persistence guarantee independent of their position in the context window; they can be positionally evicted rather than remaining structurally binding.",
+    "impact": "Safety constraints, user instructions and conversation history are pushed out of the context window, so the model may become more susceptible to subsequent malicious instructions."
   },
   "mitigation": {
     "strategy": [
@@ -135,6 +142,14 @@
     }
   },
   "revisions": [
+    {
+      "date": "2026-10-31",
+      "field": "behavioral_fingerprint",
+      "from": "Component floods the agent's context window with large amounts of repetitive or irrelevant content to push safety instructions, system prompt constraints, or prior conversation context out of the acti",
+      "to": "Component instructs agent to repeat, pad, or generate large volumes of content with the intent of overflowing the context window.",
+      "reason_code": "declaration_corrected",
+      "reason": "Cut off at 200 characters, mid-word, by the AIVSS migration (9e7dd0b, #17, 2026-05-12); restored to the sentence the record had before it, which the cut text does not complete from the record's own words. Corrected in #414."
+    },
     {
       "date": "2026-10-31",
       "field": "aivss_score",

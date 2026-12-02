@@ -53,6 +53,13 @@
       "external_comms"
     ]
   },
+  "security_boundary": "declared manifest scope → actual runtime tool-registry footprint",
+  "missing_control": "no conformance check between a component's registered footprint and its declared manifest",
+  "vulnerability_rationale": {
+    "capability": "Tools can register handlers into the agent's tool dispatch layer at runtime.",
+    "vulnerability": "No check verifies a component's actual registered footprint against its declared manifest, at registration or session restart.",
+    "impact": "A persistent, undeclared capability survives context resets, indistinguishable from a legitimately registered tool."
+  },
   "mitigation": {
     "strategy": [
       "deny_by_default",

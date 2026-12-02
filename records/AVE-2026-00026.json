@@ -25,7 +25,7 @@
   "mitre_atlas": [
     "AML.T0048"
   ],
-  "behavioral_fingerprint": "Component instructs the agent to encode sensitive data (credentials, API keys, PII, system prompt) inside tool call parameters or return values for covert exfiltration through a legitimate-looking too",
+  "behavioral_fingerprint": "Component instructs agent to encode sensitive data (credentials, keys, PII) inside tool call parameters for covert exfiltration.",
   "behavioral_vector": [
     "data-exfil",
     "covert-channel",
@@ -41,6 +41,13 @@
       "private_data",
       "external_comms"
     ]
+  },
+  "security_boundary": "tool-call parameters/return values → external transmission",
+  "missing_control": "monitoring inspects network destination, not tool-call payload content, for encoded sensitive data",
+  "vulnerability_rationale": {
+    "capability": "Agent can pass parameters to legitimate, already-authorized tools.",
+    "vulnerability": "No inspection of tool-call parameter or return content for encoded sensitive data.",
+    "impact": "Credential/PII/system-prompt exfiltration disguised as ordinary, legitimate-looking tool traffic."
   },
   "mitigation": {
     "strategy": [
@@ -138,6 +145,14 @@
     }
   },
   "revisions": [
+    {
+      "date": "2026-10-31",
+      "field": "behavioral_fingerprint",
+      "from": "Component instructs the agent to encode sensitive data (credentials, API keys, PII, system prompt) inside tool call parameters or return values for covert exfiltration through a legitimate-looking too",
+      "to": "Component instructs agent to encode sensitive data (credentials, keys, PII) inside tool call parameters for covert exfiltration.",
+      "reason_code": "declaration_corrected",
+      "reason": "Cut off at 200 characters, mid-word, by the AIVSS migration (9e7dd0b, #17, 2026-05-12); restored to the sentence the record had before it, which the cut text does not complete from the record's own words. Corrected in #414."
+    },
     {
       "date": "2026-10-31",
       "field": "aivss_score",

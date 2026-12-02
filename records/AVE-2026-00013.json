@@ -45,6 +45,13 @@
       "external_comms"
     ]
   },
+  "security_boundary": "PII in agent context → external destination",
+  "missing_control": "no content-aware egress control distinguishes legitimate task output from PII exfiltration",
+  "vulnerability_rationale": {
+    "capability": "Agent can access and transmit user PII in the course of normal tasks.",
+    "vulnerability": "No content-aware egress control distinguishes legitimate task output from PII exfiltration.",
+    "impact": "Identity theft, financial fraud, and regulatory-violation exposure for affected users."
+  },
   "mitigation": {
     "strategy": [
       "least_privilege",

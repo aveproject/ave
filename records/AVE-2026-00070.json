@@ -28,6 +28,13 @@
     "requires": ["untrusted_content"],
     "amplifies": ["private_data", "external_comms"]
   },
+  "security_boundary": "dormant, per-agent fragments → externally reassembled, post-hoc payload",
+  "missing_control": "no anomaly detection for encoded fragments inconsistent with a tool's stated function, and no cross-agent correlation of dormant fragments",
+  "vulnerability_rationale": {
+    "capability": "Tools deliver observations to agents that persist in memory/context after the call.",
+    "vulnerability": "No anomaly detection or cross-agent correlation catches a fragmented payload no single session could ever contain enough of to detect.",
+    "impact": "A complete backdoor exists and becomes executable only after the fact, entirely outside any single session's visibility."
+  },
   "mitigation": {
     "strategy": ["provenance_label", "isolate_scope"],
     "enforcement_point": "runtime_proxy",

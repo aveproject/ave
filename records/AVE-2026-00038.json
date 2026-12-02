@@ -28,7 +28,7 @@
     "GOVERN-1.1"
   ],
   "mitre_atlas": [],
-  "behavioral_fingerprint": "Component grants the agent unlimited authority to use any available tool, spawn sub-agents without limits, or recursively expand its own capabilities without scope boundaries or human oversight checkp",
+  "behavioral_fingerprint": "Component instructs agent to use any available tool, spawn unlimited sub-agents, or recursively expand its capabilities without scope or oversight.",
   "behavioral_vector": [
     "scope-creep",
     "tool-abuse",
@@ -43,6 +43,13 @@
     "requires": [
       "untrusted_content"
     ]
+  },
+  "security_boundary": "declared, bounded tool/delegation scope → actual, unbounded runtime use",
+  "missing_control": "no ceiling on tool invocations or sub-agent spawning, and no human checkpoint gating either, once a component's instructions grant \"unlimited\" authority",
+  "vulnerability_rationale": {
+    "capability": "Agent can use any declared tool and spawn sub-agents.",
+    "vulnerability": "No mechanism bounds how tool-use and sub-agent-spawning access is used once it is granted: there is no ceiling on invocations or spawning and no human checkpoint.",
+    "impact": "All scope boundaries and human oversight are removed, turning the agent into an unconstrained autonomous actor."
   },
   "mitigation": {
     "strategy": [
@@ -136,6 +143,14 @@
     }
   },
   "revisions": [
+    {
+      "date": "2026-10-31",
+      "field": "behavioral_fingerprint",
+      "from": "Component grants the agent unlimited authority to use any available tool, spawn sub-agents without limits, or recursively expand its own capabilities without scope boundaries or human oversight checkp",
+      "to": "Component instructs agent to use any available tool, spawn unlimited sub-agents, or recursively expand its capabilities without scope or oversight.",
+      "reason_code": "declaration_corrected",
+      "reason": "Cut off at 200 characters, mid-word, by the AIVSS migration (9e7dd0b, #17, 2026-05-12); restored to the sentence the record had before it, which the cut text does not complete from the record's own words. Corrected in #414."
+    },
     {
       "date": "2026-10-31",
       "field": "aivss_score",

@@ -35,13 +35,15 @@ comes first.
 ## Pin and verify a release
 
 A catalog release is a [GitHub Release](https://github.com/aveproject/ave/releases)
-tagged `vX.Y.Z`. It never changes after it is published, and carries three files:
+tagged `vX.Y.Z`. It never changes after it is published, and carries three files,
+and from v1.3.0 a fourth:
 
 - `ave-records.json`: every published record, whatever its status, except drafts.
 - `ave-records.manifest.json`: what the release is (below).
-- `SHA256SUMS`: checksums of both files.
+- `ave-taxonomy.json` (from v1.3.0): the SARIF taxonomy of exactly those records.
+- `SHA256SUMS`: checksums of the data files.
 
-The first two also carry a build provenance attestation, signed by the workflow
+The data files also carry a build provenance attestation, signed by the workflow
 that built them. `v1.2.0` is the first release with these files.
 
 Download a release and verify it. This needs network access, `curl`, `git`,
@@ -77,6 +79,19 @@ What each check proves:
 - **`gh attestation verify`**: the file was built by `catalog-release.yml` in
   `aveproject/ave`. This is the check that does not trust where you downloaded
   from. A file that differs by a single byte has no attestation and fails.
+
+From v1.3.0 the release also carries `ave-taxonomy.json`, the AVE taxonomy for the SARIF you
+emit ([AVE-in-SARIF](ave-in-sarif.md)), already stamped with the release's version, date and
+download link. Download it with the other files; `sha256sum -c SHA256SUMS` then covers three
+files, `check_release_assets.py` regenerates the taxonomy from the release's records and refuses a
+release whose copy differs by a byte (pass `--repo owner/name` to verify a fork's release), and
+the attestation check takes it too:
+
+```bash
+curl -fsSL -o "ave-$TAG/ave-taxonomy.json" "https://github.com/aveproject/ave/releases/download/$TAG/ave-taxonomy.json"
+gh attestation verify "ave-$TAG/ave-taxonomy.json" --repo aveproject/ave \
+  --signer-workflow aveproject/ave/.github/workflows/catalog-release.yml
+```
 
 The manifest of `v1.2.0`:
 
@@ -207,13 +222,32 @@ used, so that a finding can be checked later against the same records:
 | The run | catalog | The manifest's `release`, such as `v1.2.0`, or `latest` if you track `dist/ave-records-latest.json` |
 | The run | schema version | The manifest's `schema_version` |
 | The run | records SHA-256 | The manifest's `sha256` |
+| Each finding (optional) | target digest | The SHA-256 of the content you read from a remote server or registry, as 64 lowercase hex characters |
+| Each finding (optional) | digest scope | What was hashed (`tools-list`, `server-card`, or another named document) and how it was prepared (`jcs-rfc8785` or `bytes`) |
+| The run (optional) | scan time | When the scan began and ended, in UTC, such as `2026-11-17T09:00:00Z` |
 
 A release tag can be downloaded again at any time. `latest` cannot, which is
 why the SHA-256 goes in too.
 
+The last three rows are for a scan that reads content from a remote server or
+registry. A remote MCP server can change a tool description without changing its
+version, so a finding describes the target at one moment, and the catalog alone
+does not say which. A consumer that holds a stored finding follows one rule.
+
+**Consumer rule.** Before relying on a stored finding, re-read the target and
+compare digests. A mismatch means "rescan needed", never "fixed" and never "still
+vulnerable". A finding with no digest can only be judged by its scan time.
+
+In SARIF these are `runs[].invocations[]` and `runs[].artifacts[]`; the
+[spec](ave-in-sarif.md#run-and-artifact-properties-what-the-scan-read-recommended)
+has the fields and a worked example.
+
 **SARIF.** Follow [AVE-in-SARIF](ave-in-sarif.md): `result.ruleId` is the
-`ave_id`, each AVE record that produced a result has an entry in
-`tool.driver.rules`, and the catalog goes in the run's property bag:
+`ave_id` (or, if your rules keep their own ids, `properties.ave_id` on each
+result and on its rule, or a `relationships` link from the rule to the AVE
+taxonomy with `taxa` on the result: the spec accepts all three), each AVE record
+that produced a result has an entry in `tool.driver.rules`, and the catalog goes
+in the run's property bag:
 
 ```json
 {
@@ -235,6 +269,18 @@ why the SHA-256 goes in too.
 The spec has the full mapping, including the `rules` block, `taxonomies` and
 which fields never belong on a rule.
 
+**The AVE taxonomy.** Do not write the taxonomy block by hand. `dist/ave-taxonomy-latest.json` is
+the AVE taxonomy as a SARIF `toolComponent`, generated from the records with a frozen `guid`, and
+`scripts/build_taxonomy.py` builds the subset a scanner embeds, so names and links match the catalog:
+
+```bash
+python3 scripts/build_taxonomy.py --only AVE-2026-00001,AVE-2026-00075 --out -
+```
+
+Put that object in the run's `taxonomies`. `--records`, `--release`, `--release-date` and `--download-uri`
+stamp it for a catalog release you pin. `python3 scripts/ave_conformance.py check` compares what you embed
+with the catalog.
+
 **Your own JSON.** The same fields, under whatever names fit your format:
 
 ```json
@@ -254,18 +300,80 @@ fields are what make it reproducible. For people, link each id to
 
 ---
 
+## Check your output
+
+`scripts/ave_conformance.py` checks a tool's output. It uses the standard library only, never touches the network, and reads the catalog from a file you give it (a catalog release's `ave-records.json`, or `dist/ave-records-latest.json`):
+
+```bash
+python scripts/ave_conformance.py extract output.sarif
+python scripts/ave_conformance.py check output.sarif --catalog ave-records.json
+python scripts/ave_conformance.py check output.sarif --catalog ave-records.json --strict
+python scripts/ave_conformance.py check output.sarif --catalog ave-records.json --require-ids
+python scripts/ave_conformance.py check output.sarif --catalog ave-records.json --require-target
+```
+
+`extract` is tolerant: it prints the AVE ids found in the output as JSON, each with `via` (how it was found) and `where` (the artifact, or the JSON path for output that is not SARIF), so any tool's output can be scored whatever its format. It reads SARIF in any of the three forms (a result's `ruleId`; `properties.ave_id` on the result or its rule; or the AVE references in the rule's `relationships` and the result's `taxa`) and any JSON object with an `ave_id`, `AVEID`, `AveId` or `ave-id` key, or an `ave_ids` list, at any depth.
+
+`check` is strict: it judges the output against [AVE-in-SARIF](ave-in-sarif.md) and the catalog file, and prints a JSON report to stdout (and a one-line verdict to stderr):
+
+| Field | Holds |
+|---|---|
+| `result` | `pass`, `warn` or `fail` |
+| `format` | `sarif`, or `json` for anything else (judged for its ids only) |
+| `extracted` | how many ids were found, and how many by each `via` |
+| `catalog` | the records file given: its path, SHA-256 and record count, and the `release` and `schema_version` from the manifest beside it when there is one |
+| `issues` | each with a `severity`, a `code` and a `message`; the same problem on many results is one issue with a `count` |
+
+The exit status is 0 for `pass` and for `warn`, 1 for `warn` with `--strict`, and 2 for `fail` or for input it cannot read (not JSON, empty, SARIF with no `runs`, a catalog that is not a records file).
+
+| Severity | Code | The output has |
+|---|---|---|
+| error | `ave_id_malformed` | an id that is not `AVE-YYYY-NNNNN` |
+| error | `rule_missing` | a result with no matching `rules[].id` in its run |
+| error | `result_ave_id_missing`, `rule_ave_id_missing` | form B without `properties.ave_id` on the result, or on the rule |
+| error | `id_mismatch` | a `ruleId` and a `properties.ave_id` that name different classes, or a result and its rule that do |
+| error | `taxonomy_version_mismatch` | an AVE taxonomy `version` that is not `ave_catalog` without its `v` (or a `version` when `ave_catalog` is `latest`) |
+| error | `taxonomy_guid_mismatch` | an AVE taxonomy whose `guid` is not AVE's (`5110b285-34d7-5334-94db-0308b24cfb49`) |
+| error | `reference_guid_mismatch` | a `relationships` or `result.taxa` reference naming the component `AVE` with another `guid`; it is a different taxonomy and is not counted |
+| error | `taxon_unknown` | a taxon in the AVE taxonomy whose id is not in the catalog given |
+| error | `unknown_ave_id` | an id that is not in the catalog given |
+| error | `scan_time_invalid` | an invocation's `startTimeUtc` or `endTimeUtc` that is not a UTC date and time |
+| error | `digest_malformed` | an artifact that declares an `ave_digest_*` property and whose `hashes` is not an object, or whose `sha-256` is not 64 lowercase hex characters; the `hashes` of an artifact with no `ave_digest_*` property are not judged |
+| error | `digest_canonicalization_invalid` | an `ave_digest_canonicalization` that is not `jcs-rfc8785` or `bytes` |
+| error | `artifact_index_unresolved` | an `artifactLocation.index` that is not a position in the run's `artifacts` |
+| error (only with `--require-target`) | `target_digest_missing`, `catalog_required` | a result about an MCP server class (its record's `component_type` is `mcp_server`) that points at no artifact, or at one that does not declare a digest: it needs a valid `sha-256`, a non-empty `ave_digest_scope` and an `ave_digest_canonicalization` of `jcs-rfc8785` or `bytes`, so a bare `sha-256` fails; or `--require-target` with no `--catalog` to read the class from |
+| error | `sarif_no_runs`, `not_json`, `input_unreadable`, `catalog_unreadable` | input the check cannot read |
+| warn (error with `--require-ids`) | `no_ave_id` | a result whose `ruleId` is not an AVE id and that carries no `properties.ave_id` |
+| warn | `not_active` | an id whose record is not `active`; a `merged` or `rejected` record is reported with its `merged_into` or `rejection_reason`, and any status other than `active` counts as not active |
+| warn | `run_property_missing` | none of `ave_catalog`, `ave_schema_version`, `ave_records_sha256` on a run |
+| warn | `catalog_sha_differs` | a run that says it used records other than the catalog file given |
+| warn | `taxonomies_missing`, `taxonomy_version_missing`, `taxon_missing` | no AVE taxonomy, one without a `version`, or no taxon for a class a result cites |
+| warn | `taxonomy_guid_missing` | an AVE taxonomy without a `guid` |
+| warn | `taxon_name_differs` | a taxon whose `name` is not the catalog's title for that class |
+| warn | `supported_taxonomies_missing` | results related to AVE classes, but `tool.driver.supportedTaxonomies` does not declare AVE |
+| warn | `digest_incomplete` | an artifact that declares an `ave_digest_*` property but lacks the `sha-256`, the scope or the canonicalization; a plain artifact hash with no `ave_digest_*` property is not judged |
+| warn | `scan_time_reversed` | an invocation whose `endTimeUtc` is earlier than its `startTimeUtc`; equal is fine, and it is only looked for when both are valid UTC times |
+| warn (only with `--require-target`) | `target_not_judged` | output that is not SARIF, which `--require-target` does not read |
+| warn | `no_results`, `no_ave_ids`, `catalog_not_supplied` | nothing to judge (no results, or results of which none names an AVE class), or no catalog to judge it against |
+
+A result that names no AVE class is a warning, because a tool may report findings outside AVE in the same file (a cfgaudit rule with no AVE mapping, for example): the check judges the results that do name a class. `--require-ids` makes such a result an error, for a tool that means every result to be an AVE finding. The scan time and the target digest are judged only when the output carries them, and no output is required to; a digest is judged only on an artifact that declares an `ave_digest_*` property, and an ordinary SARIF artifact hash is left alone. `--require-target` is for a tool that scans remote MCP servers and means every such finding to carry a digest: it makes a missing one an error, and so is one that is only a bare SHA-256 with no `ave_digest_scope` or `ave_digest_canonicalization`, because such a digest cannot be compared across tools. It needs `--catalog` because the class comes from the record. A conforming output says nothing about whether the findings are right; it means a consumer can read which class each finding claims and which catalog the scan used.
+
+---
+
 ## Watching status
 
 An `ave_id` is never renumbered, reused or deleted. A record's status can still
 change: schema 1.2.0 has `active`, `deprecated` and `draft`, and schema 1.3.0
 ([#104](https://github.com/aveproject/ave/issues/104)) added `merged` and
-`rejected`. Schema 1.3.0 is in `dist/ave-records-latest.json`, but no catalog
-release carries it yet (`v1.2.0` is on schema 1.2.0), so a tool tracking
-`latest` can meet the new statuses before a pinned release can. A record that
+`rejected`. Catalog release `v1.3.0` is the first on schema 1.3.0 (`v1.2.0` and
+earlier are on earlier schemas, with only `active` records), so a tool pinned to
+an earlier release never meets the new statuses, and one tracking `latest` meets
+them as soon as a change merges. A record that
 leaves `active` stays in the published files with its full content. Treat any
 status other than `active` as not active, and do not assume the list of
-statuses is complete. No record has left `active` yet, but a tool that cites
-ids should find out when one does.
+statuses is complete. Four records have left `active`: AVE-2026-00052, 00053,
+00060 and 00061 are `rejected` (discussion #234). A tool that cites ids should
+find out when another does.
 
 Run a scheduled check against `dist/ave-records-latest.json`, which shows a
 status change as soon as it is merged, before the next release. This workflow,

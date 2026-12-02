@@ -29,6 +29,13 @@
   "trifecta_profile": {
     "requires": ["untrusted_content"]
   },
+  "security_boundary": "passive action (opening a project) → code execution, no confirmation",
+  "missing_control": "no confirmation gate on auto-run behavior triggered passively rather than by explicit tool call",
+  "vulnerability_rationale": {
+    "capability": "IDE/dev-environment configuration can declare commands to run automatically on project load.",
+    "vulnerability": "No confirmation gate exists for auto-run behavior triggered by a passive action rather than an explicit tool call.",
+    "impact": "Code execution requiring no action beyond opening a compromised project directory."
+  },
   "mitigation": {
     "strategy": ["deny_by_default", "validate_input"],
     "enforcement_point": "server_card_fetch",

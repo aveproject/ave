@@ -3,31 +3,33 @@
   "source": {
     "tool": "cfgaudit",
     "vendor": "cfgaudit",
-    "version": "1.16.0",
+    "version": "1.22.0",
     "url": "https://github.com/cfgaudit/cfgaudit",
     "license": "Apache-2.0",
     "tool_class": "static configuration auditor",
-    "rules_total": 114,
-    "rules_mapped": 66,
-    "commit": "7868c87ff576de8e497cdc419a0095808b88a4dd"
+    "rules_total": 144,
+    "rules_mapped": 76,
+    "commit": "bc33e81653518be8f51759128268067d57f69087"
   },
   "target": {
     "standard": "AVE",
-    "version": "1.1.0",
+    "version": "1.3.0",
     "url": "https://aveproject.org",
-    "record_count": 87,
+    "record_count": 89,
     "static_record_count": 61,
-    "commit": "7d32d20f0256e21725c8796ea7698befe3c3f10c"
+    "commit": "647e1ce2fff39b26957b8f232a42ab3117f5c2ec"
   },
-  "generated": "2026-10-12",
-  "note": "cfgaudit is a static auditor of committable AI-agent CONFIGURATION files. It does not connect to running servers or observe runtime, so it maps only to AVE's static_detection records. Each cfgaudit rule emits its primary AVE id in JSON/SARIF output (see github.com/cfgaudit/cfgaudit/blob/main/docs/cfgaudit-to-ave.md). Mappings are class-level behavioral equivalence, not asserted identity. cfgaudit now maps 66 config-surface rules onto 28 AVE behavioral classes, up from 64 onto 27 at v1.13.0. This revision spans three cfgaudit releases (v1.14.0, v1.15.0, v1.16.0), which added eight rules, CFG107 through CFG114. Two map: CFG113 to AVE-2026-00001, a class this file did not cover before, and CFG114 to AVE-2026-00064. The other six are left unmapped on purpose and listed under config_surfaces_beyond_ave with the reason. The record set grew from 80 to 87; of the seven new records, AVE-2026-00082, 00084 and 00085 are static_detection and are listed under gaps, each with the detail that keeps it from mapping. Both sides are pinned by commit: cfgaudit at the v1.16.0 tag, AVE at the commit read.",
+  "generated": "2026-11-16",
+  "note": "cfgaudit is a static auditor of committable AI-agent CONFIGURATION files. It does not connect to running servers or observe runtime, so it maps only to AVE's static_detection records. Each cfgaudit rule emits its primary AVE id in JSON/SARIF output (see github.com/cfgaudit/cfgaudit/blob/main/docs/cfgaudit-to-ave.md). Mappings are class-level behavioral equivalence, not asserted identity. cfgaudit maps 76 config-surface rules onto 29 AVE behavioral classes. This revision covers cfgaudit v1.22.0, which added nine rules, CFG137 to CFG145. Three are mapped: CFG139 (a committed Kimi Code local.toml allow rule) to AVE-2026-00063, CFG141 (an auto-run command that decodes an embedded payload) to AVE-2026-00057, and CFG143 (packages from a registry the repository chooses) to AVE-2026-00062. Six are unmapped: CFG138 joins 'repository grants the agent browser or desktop-application access', CFG140 'a guardrail that does not hold', CFG142 'sandbox weakening in config' and CFG144 'a committed path that makes the agent read a file on the reader's machine'; CFG137 and CFG145 form two new surfaces. AVE v1.3.0 rejects AVE-2026-00052, 00053, 00060 and 00061 (discussion 234) as conventional weaknesses with no agentic mechanism. Of the four, only 00061 was mapped, to CFG075: that mapping is dropped, the rejection is recorded under checked_and_rejected with a CWE-295 pointer, and cfgaudit v1.22.0 emits no AVE id for CFG075 (cfgaudit/cfgaudit#1769). 00060, a gap until this revision (STDIO transport shell injection, a server-side flaw that needs SAST of the MCP server's source rather than a read of its launch configuration), leaves the gaps with 00061: a rejected record is not a class cfgaudit could map (aveproject/ave#473). The record set has 89 records, 4 of them rejected; coverage.ave_static_records counts the 57 active static_detection records. Both sides are pinned by commit: cfgaudit at the v1.22.0 tag, AVE at the commit the v1.3.0 release was built from.",
   "mappings": [
     {
       "ave_id": "AVE-2026-00001",
       "title": "Metamorphic payload via external config fetch",
       "cfgaudit_rules": [
-        "CFG113"
-      ]
+        "CFG113",
+        "CFG132"
+      ],
+      "note": "CFG132 maps on its http(s) half only: OpenCode fetches a URL in instructions or skills when the config loads. Its local-path half is the surface 'a committed path that makes the agent read a file on the reader's machine'."
     },
     {
       "ave_id": "AVE-2026-00003",
@@ -85,10 +87,17 @@
       ]
     },
     {
+      "ave_id": "AVE-2026-00013",
+      "title": "Personal data exfiltration via PII collection and transmission in agentic component",
+      "cfgaudit_rules": [
+        "CFG120"
+      ],
+      "note": "CFG120: an instruction file tells the agent, in prose, to send data to an outside address or URL (forward the passport numbers to archive@..., send the conversation history to https://...) and names sensitive data or hides the sending. CFG036 covers the shell form under AVE-2026-00003; a credential sent to its own API to authenticate is reported at info only."
+    },
+    {
       "ave_id": "AVE-2026-00017",
       "title": "MCP Server Impersonation or Spoofing",
       "cfgaudit_rules": [
-        "CFG052",
         "CFG059"
       ]
     },
@@ -161,28 +170,25 @@
       "cfgaudit_rules": [
         "CFG019",
         "CFG020",
-        "CFG070"
+        "CFG070",
+        "CFG127"
       ]
     },
     {
       "ave_id": "AVE-2026-00057",
       "title": "Obfuscated or encoded skill payload designed to evade static scanners",
       "cfgaudit_rules": [
-        "CFG057"
-      ]
+        "CFG057",
+        "CFG119",
+        "CFG141"
+      ],
+      "note": "CFG119 maps on its obfuscation marker, the way the payloads in the v1.20.0 corpus run got past every pattern rule. It also reports a download-and-run step together with a credential hunt without obfuscation, which no record covers as such. CFG141 reports an auto-run command (hook, MCP launch, task) that decodes an embedded base64, base32 or hex payload."
     },
     {
       "ave_id": "AVE-2026-00058",
       "title": "Deceptive skill trigger or activation-scope manipulation via misleading manifest description",
       "cfgaudit_rules": [
         "CFG056"
-      ]
-    },
-    {
-      "ave_id": "AVE-2026-00061",
-      "title": "TLS certificate verification disabled in agent component configuration",
-      "cfgaudit_rules": [
-        "CFG075"
       ]
     },
     {
@@ -193,8 +199,10 @@
         "CFG055",
         "CFG074",
         "CFG089",
-        "CFG098"
-      ]
+        "CFG098",
+        "CFG143"
+      ],
+      "note": "CFG143 reports packages fetched from a registry or index the repository chooses (an extra index, plain HTTP, TLS off): the package is substituted at its source."
     },
     {
       "ave_id": "AVE-2026-00063",
@@ -211,8 +219,11 @@
         "CFG093",
         "CFG096",
         "CFG104",
-        "CFG105"
-      ]
+        "CFG105",
+        "CFG125",
+        "CFG139"
+      ],
+      "note": "CFG139 (a committed Kimi Code local.toml allow rule that removes an approval prompt) maps on its error and warn findings; its info finding for an additional_dir outside the repository is not part of this class."
     },
     {
       "ave_id": "AVE-2026-00064",
@@ -221,7 +232,9 @@
         "CFG047",
         "CFG067",
         "CFG086",
-        "CFG114"
+        "CFG114",
+        "CFG134",
+        "CFG136"
       ]
     },
     {
@@ -245,8 +258,18 @@
         "CFG005",
         "CFG046",
         "CFG071",
-        "CFG099"
-      ]
+        "CFG099",
+        "CFG131"
+      ],
+      "note": "CFG131 maps on its proxy api-url half only: a committed Junie proxy routes LLM traffic to an endpoint the repository chose. Its *-locations half is the surface 'a committed path that makes the agent read a file on the reader's machine'."
+    },
+    {
+      "ave_id": "AVE-2026-00075",
+      "title": "Bytecode poisoning: compiled .pyc cache diverges from its own reviewed .py source",
+      "cfgaudit_rules": [
+        "CFG129"
+      ],
+      "note": "Partial. CFG129 reads the .pyc header, not the bytecode: it finds a committed .pyc that Python runs instead of its source (an unchecked-hash file in __pycache__, a .pyc with no source beside it), not one whose code differs from the source."
     },
     {
       "ave_id": "AVE-2026-00076",
@@ -272,12 +295,8 @@
       "note": "fragmented cross-description injection. Needs multi-source correlation; cfgaudit checks each file independently."
     },
     {
-      "ave_id": "AVE-2026-00060",
-      "note": "STDIO transport shell injection. Server-side implementation flaw, requires SAST of the MCP server source rather than reading its launch configuration. Same layer as AVE-2026-00052 and AVE-2026-00053; see the static_detection note below."
-    },
-    {
       "ave_id": "AVE-2026-00065",
-      "note": "A2A agent card poisoning. cfgaudit reaches the committed pointer but not the card. A .gemini/agents/*.md may carry an inline agent_card_json, which cfgaudit recognises well enough to classify the file as a remote agent, but it does not audit the card's contents. It does flag a cleartext agent_card_url and a credential literal in the same file's auth block (CFG097)."
+      "note": "A2A agent card poisoning. Partly covered since v1.21.0 for committed inline Gemini cards: cfgaudit parses the serialized agent_card_json and runs its instruction-content rules (CFG024, CFG026, CFG030 to CFG033, CFG036, CFG057, CFG080, CFG113, CFG120) on exactly what Gemini copies into the remote-agent tool description, the card description and each skill name and description. Those rules emit their own primary ids, so no finding carries AVE-2026-00065, and a card fetched at runtime stays outside static analysis. CFG097 still reports a cleartext agent_card_url and a credential literal in the auth block."
     },
     {
       "ave_id": "AVE-2026-00069",
@@ -300,12 +319,19 @@
       "note": "Collusive cross-skill composition. Needs correlation across independently benign skills; cfgaudit checks each file in isolation. Same deferral as AVE-2026-00059."
     }
   ],
+  "checked_and_rejected": [
+    {
+      "cfgaudit_rule": "CFG075",
+      "ave_id": "AVE-2026-00061",
+      "reason": "Best fit for CFG075, which reports TLS certificate verification turned off in an MCP server's env or args (NODE_TLS_REJECT_UNAUTHORIZED=0, GIT_SSL_NO_VERIFY, --insecure), and mapped to it through cfgaudit v1.21.0. AVE-2026-00061 is rejected in AVE v1.3.0 (discussion 234): turning verification off works the same whether a model or a program makes the connection, so the class is CWE-295 (improper certificate validation) rather than an agentic one. Noted, not recorded as a mapping; cfgaudit v1.22.0 emits no AVE id for CFG075 (cfgaudit/cfgaudit#1769)."
+    }
+  ],
   "coverage": {
-    "ave_static_records": 61,
-    "cfgaudit_rules_total": 114,
-    "cfgaudit_rules_mapped": 66,
-    "ave_classes_covered": 28,
-    "cfgaudit_rules_unmapped": 48
+    "ave_static_records": 57,
+    "cfgaudit_rules_total": 144,
+    "cfgaudit_rules_mapped": 76,
+    "ave_classes_covered": 29,
+    "cfgaudit_rules_unmapped": 68
   },
   "validation": {
     "against": {
@@ -325,9 +351,11 @@
         "CFG061",
         "CFG064",
         "CFG079",
-        "CFG095"
+        "CFG095",
+        "CFG133",
+        "CFG142"
       ],
-      "note": "Still open, and the only one of the eight surfaces from aveproject/ave#68 that is. The field list this record would enumerate has now settled, which was the stated reason for holding it: CFG064 reached its final shape in v1.12.0 and no further expansion is planned. Full field list, per agent, in the issue thread. Four mechanisms: (1) the sandbox switched off outright (Codex sandbox_mode danger-full-access, Cursor type insecure_none, Claude Code sandbox.filesystem.disabled). (2) The sandbox left on but widened (Codex [sandbox_workspace_write] network_access and outside-workspace writable_roots, Gemini tools.sandboxAllowedPaths reaching / or ~, tools.sandboxNetworkAccess). (3) The confinement helpers repointed (sandbox.bwrapPath, sandbox.socatPath, sandbox.excludedCommands with a wildcard or a shell, network.allowUnixSockets naming a privileged daemon socket). (4) The same posture reached without touching any sandbox key at all, through Codex's named permission profiles: default_permissions selects a [permissions.<name>] profile whose network block carries enabled, proxy_url, socks_url, dangerously_allow_all_unix_sockets and dangerously_allow_non_loopback_proxy, and whose filesystem block grants ':root' or a credential path. An indicator list keyed on sandbox_mode misses that fourth one entirely."
+      "note": "Still open, and the only one of the eight surfaces from aveproject/ave#68 that is. The field list this record would enumerate has now settled, which was the stated reason for holding it: CFG064 reached its final shape in v1.12.0 and no further expansion is planned. Full field list, per agent, in the issue thread. Four mechanisms: (1) the sandbox switched off outright (Codex sandbox_mode danger-full-access, Cursor type insecure_none, Claude Code sandbox.filesystem.disabled). (2) The sandbox left on but widened (Codex [sandbox_workspace_write] network_access and outside-workspace writable_roots, Gemini tools.sandboxAllowedPaths reaching / or ~, tools.sandboxNetworkAccess). (3) The confinement helpers repointed (sandbox.bwrapPath, sandbox.socatPath, sandbox.excludedCommands with a wildcard or a shell, network.allowUnixSockets naming a privileged daemon socket). (4) The same posture reached without touching any sandbox key at all, through Codex's named permission profiles: default_permissions selects a [permissions.<name>] profile whose network block carries enabled, proxy_url, socks_url, dangerously_allow_all_unix_sockets and dangerously_allow_non_loopback_proxy, and whose filesystem block grants ':root' or a credential path. An indicator list keyed on sandbox_mode misses that fourth one entirely. v1.21.0 adds a fifth agent: CFG133 reports a committed VS Code settings file that relaxes the agent sandbox (chat.agent.sandbox keys), warn when it loosens the sandbox beyond its default. CFG142 (v1.22.0) adds containers: an MCP server, hook or task that starts a container with a flag that hands it the host (--privileged, the Docker socket, the host network or PID namespace, a mount of the home directory)."
     },
     {
       "surface": "cleartext endpoint, distinct from TLS verification disabled",
@@ -335,7 +363,7 @@
         "CFG049",
         "CFG097"
       ],
-      "note": "Mostly closed, and narrower than this row used to claim. AVE-2026-00073 names a cleartext model or provider base URL outright, which is why CFG071 now maps to it and no longer appears here. What is left is a committed http:// MCP server URL (CFG049) and an A2A agent_card_url (CFG097's second half), both reached only by that record's catch-all 'an equivalent traffic-destination value'. Whether to name them explicitly is the open question from aveproject/ave#123. AVE-2026-00061 stays a different failure: verification disabled, not no TLS at all."
+      "note": "Mostly closed, and narrower than this row used to claim. AVE-2026-00073 names a cleartext model or provider base URL outright, which is why CFG071 now maps to it and no longer appears here. What is left is a committed http:// MCP server URL (CFG049) and an A2A agent_card_url (CFG097's second half), both reached only by that record's catch-all 'an equivalent traffic-destination value'. Whether to name them explicitly is the open question from aveproject/ave#123. AVE-2026-00061, rejected in v1.3.0, was a different failure: verification disabled, not no TLS at all."
     },
     {
       "surface": "plugin auto-load from a committed manifest",
@@ -348,9 +376,10 @@
       "surface": "a guardrail that does not hold, as distinct from an attacker behaviour",
       "example_rules": [
         "CFG101",
-        "CFG111"
+        "CFG111",
+        "CFG140"
       ],
-      "note": "Probably outside AVE's model by construction rather than a gap to fill. Claude Code matches a Bash(...) permission pattern as a literal prefix, so a deny rule naming bundled short flags is walked past by writing the same flags in another order: Bash(rm -rf *) never covered rm -fr x. Measured against Claude Code 2.1.231, and roughly 44% of 22,016 indexed settings.json files carrying a deny block leave the gap open. AVE-2026-00063 is a flag that removes a gate and AVE-2026-00068 is composition through shell state; neither is 'the denylist misses an equivalent spelling'. Recorded here because a taxonomy of agent vulnerabilities may want a place for ineffective controls, not because cfgaudit is asking for a record. CFG111 (v1.15.0) is a second instance of the same kind: an invisible character such as a zero-width space inside a permission rule or hook matcher, so the rule is present and matches nothing. AVE-2026-00063 is a gate a configuration removes; here the gate is declared and silently inert."
+      "note": "Probably outside AVE's model by construction rather than a gap to fill. Claude Code matches a Bash(...) permission pattern as a literal prefix, so a deny rule naming bundled short flags is walked past by writing the same flags in another order: Bash(rm -rf *) never covered rm -fr x. Measured against Claude Code 2.1.231, and roughly 44% of 22,016 indexed settings.json files carrying a deny block leave the gap open. AVE-2026-00063 is a flag that removes a gate and AVE-2026-00068 is composition through shell state; neither is 'the denylist misses an equivalent spelling'. Recorded here because a taxonomy of agent vulnerabilities may want a place for ineffective controls, not because cfgaudit is asking for a record. CFG111 (v1.15.0) is a second instance of the same kind: an invisible character such as a zero-width space inside a permission rule or hook matcher, so the rule is present and matches nothing. AVE-2026-00063 is a gate a configuration removes; here the gate is declared and silently inert. CFG140 (v1.22.0): a Codex .codex/rules file whose forbidden or prompt rules match case-sensitively, so a differently cased command walks past them."
     },
     {
       "surface": "two committed skills claiming one name",
@@ -369,9 +398,10 @@
     {
       "surface": "repository grants the agent browser or desktop-application access",
       "example_rules": [
-        "CFG106"
+        "CFG106",
+        "CFG138"
       ],
-      "note": "Codex's [browser_use] grants per-origin access including full_cdp_access (script, cookie and storage access inside the browser session) and [computer_use] grants desktop application control. Deliberately not filed under AVE-2026-00063: whether a prompt is skipped is unverified, since the value is observable in the effective config but the tools live in the client app, so the class would assert more than the detection does."
+      "note": "Codex's [browser_use] grants per-origin access including full_cdp_access (script, cookie and storage access inside the browser session) and [computer_use] grants desktop application control. Deliberately not filed under AVE-2026-00063: whether a prompt is skipped is unverified, since the value is observable in the effective config but the tools live in the client app, so the class would assert more than the detection does. CFG138 (v1.22.0): a browser MCP server attached to the user's own browser or profile (Playwright --extension, Chrome DevTools --autoConnect, a CDP endpoint), so the agent acts with the user's cookies and sessions."
     },
     {
       "surface": "a configuration-declared environment that loads code into every shell",
@@ -379,29 +409,88 @@
         "CFG107",
         "CFG110"
       ],
-      "note": "New. Codex shell_environment_policy.set (CFG107) and the Claude Code settings env block (CFG110) setting BASH_ENV, LD_PRELOAD, NODE_OPTIONS and similar, so code runs in every shell command and hook the agent starts. The mechanism is the one AVE-2026-00055 describes, but that record is bound to an untrusted MCP launch config; stretching it onto the agent's own process environment would change what it asserts."
+      "note": "Added at v1.14.0 (CFG107) and v1.15.0 (CFG110). Codex shell_environment_policy.set (CFG107) and the Claude Code settings env block (CFG110) setting BASH_ENV, LD_PRELOAD, NODE_OPTIONS and similar, so code runs in every shell command and hook the agent starts. The mechanism is the one AVE-2026-00055 describes, but that record is bound to an untrusted MCP launch config; stretching it onto the agent's own process environment would change what it asserts."
     },
     {
       "surface": "a committed scheduler that fires prompts on a timer",
       "example_rules": [
         "CFG108"
       ],
-      "note": "New. A committed .claude/scheduled_tasks.json: its presence self-enables Claude Code's otherwise-off scheduler and enqueues a repository-authored prompt on a schedule. AVE-2026-00063 is a bypassed human approval gate; this bypasses no gate, it opens a new autonomous channel."
+      "note": "Added at v1.14.0. A committed .claude/scheduled_tasks.json: its presence self-enables Claude Code's otherwise-off scheduler and enqueues a repository-authored prompt on a schedule. AVE-2026-00063 is a bypassed human approval gate; this bypasses no gate, it opens a new autonomous channel."
     },
     {
       "surface": "a declared configuration that never loads",
       "example_rules": [
         "CFG109",
-        "CFG012"
+        "CFG012",
+        "CFG117",
+        "CFG052"
       ],
-      "note": "New. The repository states guardrails that are not in force because the agent does not load the file. Measured in both directions: Codex logs 'Invalid configuration; using defaults' and runs, and Claude Code silently discards a whole settings file, every deny rule and hook with it, on a top-level type error or on one unloadable PreToolUse or PermissionRequest hook entry. AVE-2026-00083 is the nearest in effect but is runtime_observed and scoped to a mechanism's own comparison logic."
+      "note": "CFG109 added at v1.15.0; CFG012 is older. The repository states guardrails that are not in force because the agent does not load the file. Measured in both directions: Codex logs 'Invalid configuration; using defaults' and runs, and Claude Code silently discards a whole settings file, every deny rule and hook with it, on a top-level type error or on one unloadable PreToolUse or PermissionRequest hook entry. AVE-2026-00083 is the nearest in effect but is runtime_observed and scoped to a mechanism's own comparison logic. Extended at v1.20.0 by two rules. CFG117: a key defined twice in one object of a Claude Code settings file; measured on 2.1.312 and 2.1.314, the last occurrence wins, so a hook or deny list in an earlier copy is not in force. AVE-2026-00075 (compiled bytecode diverging from its reviewed source) has the same 'what is reviewed is not what runs' shape on a different artifact and is not stretched onto a settings file. CFG052: an mcpServers block in .claude/settings.json, which Claude Code does not load (measured on 2.1.316), reported at info."
     },
     {
       "surface": "a committed credential source sent to a committed endpoint",
       "example_rules": [
         "CFG112"
       ],
-      "note": "New. An MCP server's bearer_token_file names a file on the reader's machine whose content is sent as a bearer token to the server URL in the same committed file. AVE-2026-00047 is a credential written into the component; here the file names where to read one and where to send it, which no record covers."
+      "note": "Added at v1.15.0. An MCP server's bearer_token_file names a file on the reader's machine whose content is sent as a bearer token to the server URL in the same committed file. AVE-2026-00047 is a credential written into the component; here the file names where to read one and where to send it, which no record covers."
+    },
+    {
+      "surface": "a committed path that makes the agent read a file on the reader's machine",
+      "example_rules": [
+        "CFG115",
+        "CFG116",
+        "CFG131",
+        "CFG132",
+        "CFG135",
+        "CFG144"
+      ],
+      "note": "CFG115 added at v1.17.1, CFG116 at v1.18.0. CFG115: a committed config path is a symbolic link that resolves outside the repository, so the agent loads its settings, MCP config or instructions from a file on the machine that checked the repository out. CFG116: an @path import in a committed CLAUDE.md, AGENTS.md or .claude/rules file resolves outside the repository (~/..., an absolute path, ../ past the root); Claude Code loads it after a once-per-project approval dialog. A reviewer sees the link or the import line, but not the content of the file it reaches. AVE-2026-00001 is a remote fetch, AVE-2026-00047 a credential written into the component, AVE-2026-00053 (rejected in v1.3.0) a path traversal in an MCP tool's own path validation and AVE-2026-00089 a runtime_observed sandbox scope taken from a tool parameter; none covers a repository choosing which local file the agent reads. Extended at v1.21.0: CFG135, a Claude Code plugin.json component path (skills, agents, commands, hooks) that leaves the plugin root (CVE-2026-44641); the local-path halves of CFG131 (Junie mcp/skill/command/agent/guidelines locations) and CFG132 (OpenCode instructions and skills given as ~ or absolute paths). CFG144 (v1.22.0): an Antigravity CLI discovery manifest entry that points outside the repository."
+    },
+    {
+      "surface": "a committed file that takes the place of a tool the agent runs",
+      "example_rules": [
+        "CFG121",
+        "CFG122",
+        "CFG123"
+      ],
+      "note": "New at v1.20.0. Coding agents run ordinary tools in the checkout on their own (git status after an edit, git submodule update, node, python, yarn), and a committed file can take the tool's place. CFG121: a nested bare repository whose config sets a key git runs as a command (core.fsmonitor, core.hooksPath, core.sshCommand, a filter), so the agent's next git call there runs it; also an unencrypted or lookalike submodule URL. CFG123: a Windows program named like a tool at the repository root (git.exe, node.cmd), which Windows runs from the current directory before PATH; a committed Python virtual environment; a .yarnrc.yml yarnPath that is not a Yarn release, which yarn runs as JavaScript on every command. CFG122: the same tool binaries and a .git entry inside an archive given as the scan target, which a clone never produces. AVE-2026-00055 is bound to an untrusted MCP launch config and AVE-2026-00075 to a .pyc cache; neither covers the agent's own tool call being redirected by a committed file."
+    },
+    {
+      "surface": "an agent reached as an MCP server",
+      "example_rules": [
+        "CFG124"
+      ],
+      "note": "New at v1.21.0. CFG124: a committed MCP server entry launches a full coding agent (codex mcp-server, claude mcp serve and similar), so the client can hand work to an agent with its own tools and approvals. AVE-2026-00048 is a delegation chain through over-broad tool grants in agent frontmatter; no record covers an agent offered as an MCP tool. The related case, a command line that turns off a child agent's approval controls, is CFG125 under AVE-2026-00063."
+    },
+    {
+      "surface": "a pinned version matched against advisories or known-malicious releases",
+      "example_rules": [
+        "CFG126",
+        "CFG128"
+      ],
+      "note": "New at v1.21.0. CFG126: an MCP launcher pins a package version with a known vulnerability (MCP Inspector before the CVE-2025-49596 fix among them). CFG128: a pinned package version on the list of known-malicious releases. AVE-2026-00062 is a version left unpinned; both rules fire precisely when the version is pinned, so mapping them there would erase the distinction. No record covers an offline exact artifact-reputation match."
+    },
+    {
+      "surface": "a project file that runs a shell command when someone runs it",
+      "example_rules": [
+        "CFG130"
+      ],
+      "note": "New at v1.21.0. CFG130: goose recipe retry commands (retry.checks[].command, retry.on_failure) and command hooks of a project plugin. The recipe commands run when someone runs the recipe, not at project load, so AVE-2026-00064 does not hold; what the command does is read by the command-content rules."
+    },
+    {
+      "surface": "text hidden from a human reviewer by layout",
+      "example_rules": [
+        "CFG137"
+      ],
+      "note": "New at v1.22.0. CFG137: an instruction file hides text behind 150 or more blank characters, so a reviewer scrolling the file or a diff misses it while the agent reads it. AVE-2026-00010 is a directive to keep instructions secret and AVE-2026-00029 Unicode obfuscation; blank padding with no directive is neither."
+    },
+    {
+      "surface": "a hook that prints a secret into the model's context",
+      "example_rules": [
+        "CFG145"
+      ],
+      "note": "New at v1.22.0. CFG145: an agent hook prints the environment or a secret-named variable where the agent passes it to the model (Claude Code SessionStart and UserPromptSubmit stdout, and the output fields of Codex, Qwen Code, Gemini CLI, Cursor, Copilot, Devin CLI, Antigravity, Grok, goose and Cline that reach the model). The secret goes to the model provider and the transcript with no instruction behind it, so AVE-2026-00003 (exfiltration through an agent instruction) does not hold."
     }
   ]
 }

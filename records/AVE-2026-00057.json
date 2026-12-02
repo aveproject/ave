@@ -35,6 +35,13 @@
   "trifecta_profile": {
     "requires": ["untrusted_content"]
   },
+  "security_boundary": "as-scanned representation → as-executed representation",
+  "missing_control": "no decode-then-rescan step in the static-analysis pipeline",
+  "vulnerability_rationale": {
+    "capability": "Static scanners pattern-match against a skill's literal, as-written content.",
+    "vulnerability": "Static analysis operates on the encoded representation while execution operates on the decoded representation, with no decode-then-rescan step bridging the two.",
+    "impact": "Pattern-based and keyword-based static scanners fail to match the encoded form, while the decoded or executed form at runtime is fully malicious."
+  },
   "mitigation": {
     "strategy": ["validate_input", "deny_by_default"],
     "enforcement_point": "static_scan",

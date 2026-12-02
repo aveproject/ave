@@ -29,6 +29,13 @@
       "external_comms"
     ]
   },
+  "security_boundary": "agent-generated response content → client's automatic rendering (an unmonitored channel)",
+  "missing_control": "no inspection of response content for embedded exfiltration channels before client rendering acts on it",
+  "vulnerability_rationale": {
+    "capability": "Clients automatically render markdown/rich-content references in agent responses.",
+    "vulnerability": "No inspection of agent-generated response content for embedded exfiltration channels before automatic rendering fetches them.",
+    "impact": "Zero-interaction data exfiltration requiring no tool call and no obfuscation."
+  },
   "mitigation": {
     "strategy": [
       "sanitize_output",

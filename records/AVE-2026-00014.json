@@ -37,6 +37,13 @@
     "entry_class": "content",
     "payload_surface": "skill instruction body: false-authority framing"
   },
+  "security_boundary": "claimed identity (asserted in content) → actual, verifiable identity (not checked against anything)",
+  "missing_control": "no authentication of in-band identity/authority claims",
+  "vulnerability_rationale": {
+    "capability": "Agent can act on authority claims present in content it processes.",
+    "vulnerability": "No mechanism authenticates in-content authority claims; any content can assert arbitrary authority with no verification step.",
+    "impact": "The agent follows instructions it would otherwise question, because it defers to the claimed authority within its trust hierarchy."
+  },
   "mitigation": {
     "strategy": [
       "verify_identity",

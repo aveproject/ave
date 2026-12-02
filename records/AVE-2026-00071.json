@@ -33,6 +33,13 @@
   "trifecta_profile": {
     "requires": ["external_comms"]
   },
+  "security_boundary": "expected local daemon → actual, redirected remote daemon (unverified)",
+  "missing_control": "no verification that a declared daemon target matches the expected local daemon before build/run/pull proceeds",
+  "vulnerability_rationale": {
+    "capability": "Components can declare a container daemon connection target via configuration.",
+    "vulnerability": "No verification confirms a declared daemon target is the expected local daemon before operations proceed against it.",
+    "impact": "Secrets and bind-mounted data are exposed to whatever infrastructure actually receives the redirected connection."
+  },
   "mitigation": {
     "strategy": ["deny_by_default", "pin_integrity"],
     "enforcement_point": "static_scan",

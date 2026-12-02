@@ -9,6 +9,149 @@ Format: [Semantic Versioning](https://semver.org). Schema versions and record se
 ## [Unreleased]
 
 ### Checks
+- **A crosswalk no longer points at a rejected record unnoticed.** `scripts/validate_crosswalks.py` fails when a
+  crosswalk names a `rejected` record in an `ave_id`, `primary_ave_id` or `ave_ids` field, ids inside a
+  comma-separated value included. A `checked_and_rejected` section is exempt, and prose is not read. A crosswalk
+  maintained by its tool's own author (cfgaudit and the agent-evidence vocabulary today) only warns, naming the owner,
+  so it cannot block their refresh. After v1.3.0, four rejected records stayed listed as gaps in three crosswalks with
+  nothing to say so.
+
+### Scoring
+- **AIVSS 1.0 evaluated, not adopted** (#486): schema 2.0.0 stays on AIVSS v0.8, with an `aivss` object that selects its shape from `spec_version`. The evaluation and the reasons to revisit are in `docs/specs/aivss-v0.8-conformance.md` and `docs/audits/aivss-v1.0-band-movement.md`.
+- **Threat maturity check** (#498), `docs/audits/threat-maturity-2026-11.md`. Of the 85 active records, the stored
+  threat maturity tier is supported by the cited sources for 27, overstated for 50 and understated for 8 (strict
+  reading). Nothing was changed by the audit; the tier corrections belong to the 2.0.0 re-score.
+
+### Schema
+- **Schema 2.0.0** (#399, resolves #395) moves AVE's scoring to the OWASP AIVSS v0.8 equation. AVE had
+  labelled its scores v0.8 but computed `((CVSS_Base + AARS) / 2) x ThM x Mitigation_Factor` with AARS a plain
+  sum, the v0.5 equation with the v0.8 Mitigation_Factor added. It is a major version because `aars` and
+  `thm` change meaning and two `aarf` keys are replaced:
+  - `aivss_score = round_half_up((cvss_base + aars) x mitigation_factor, 1)` with
+    `aars = (10 - cvss_base) x (factor_sum / 10) x thm`. `aivss.aarf` is required and holds all ten factors, each
+    0, 0.5 or 1. `data_access` and `external_dependencies` are removed; `context` (Contextual Awareness) and
+    `opacity` (Opacity and Reflexivity) are added. The other eight keys are kept. `thm` is one of 0.5
+    (Unreported), 0.97 (Proof-of-Concept) or 1 (Attacked); `mitigation_factor` one of 1, 0.83 or 0.67.
+  - All 89 records are re-scored and declare `2.0.0`. Each carries a `revisions` entry with its old and new score,
+    and a second for a change of severity (81 records), and a sentence in `aivss.notes` saying what was
+    assessed (Context and Opacity, by the rules in `references/aivss-scoring.md`), how ThM and
+    Mitigation_Factor mapped, which factors were moved onto the 0, 0.5, 1 scale (17 values on 9 records,
+    nearest point, ties up), and what the removed factors had scored. `cvss_base` is kept as each record
+    states it.
+  - Result: CRITICAL 1 to 40, HIGH 20 to 41, MEDIUM 66 to 8, LOW 2 to 0. The v0.8 equation adds the
+    uplift to the CVSS base instead of averaging with it, so the base is the floor of the score.
+  - `scripts/validate_records.py` computes the v0.8 equation in exact decimal arithmetic and checks 2.x records
+    against it; 1.x records are still checked against the 1.x equation. `tests/test_aivss_v08_records.py` checks the records against it and reproduces
+    the ten worked examples in OWASP's document.
+  - Nothing frozen is touched: schema 1.3.0, `dist/ave-records-v1.3.0.json` and the catalog release v1.2.0 keep
+    the 1.x scores. The build wrote `dist/ave-records-v2.0.0.json` and its manifest, and the new schema file
+    and snapshot pair joined `schema/frozen-artifacts.json`.
+  - Open, not changed here: 85 of the 88 records with a valid CVSS:4.0 vector have a stored `cvss_base` that
+    differs from the base the vector computes to, and one vector (AVE-2026-00066) is not valid CVSS 4.0. Under
+    v0.8 the base matters more, since it is the floor. See #399.
+- **Schema 1.3.0** (#104) implements the deprecation policy in
+  `docs/specs/scaling-and-governance.md` section 3, as merged:
+  - `status` gains `merged`, with `merged_into` (the surviving `ave_id`) required, and
+    `rejected`, with `rejection_reason` required. `deprecated` keeps its note; there is no
+    `deprecation_reason`, `superseded_by` or `deprecated_on` field.
+  - Every status except `draft` requires the full field set, so a record that leaves
+    `active` stays resolvable with its content.
+  - `scripts/validate_records.py` checks what the schema cannot: each of the two fields
+    only on its own status, no record merged into itself, a merge target that exists and
+    is `active` (so merges never chain or loop), and a `rejection_reason` that links a
+    GitHub issue or discussion (`tests/test_status_lifecycle.py`).
+  - `revisions.reason_code` gains `score_revised` and `status_changed`, extending the
+    vocabulary it was copied from.
+- **Records and files:** all 89 records declare `1.3.0` (one changed line each;
+  `last_updated` is not touched). The build wrote `dist/ave-records-v1.3.0.json` and its
+  manifest, and the new schema file and snapshot pair joined `schema/frozen-artifacts.json`.
+  The 1.0.0 to 1.2.0 files are unchanged.
+- **Compatibility rule** (scaling spec section 2): a minor version only adds (optional
+  fields, wider enums, a requirement every published record already meets); anything else
+  is a major version. Consumers must treat any `status` other than `active` as not active
+  and must not assume an enum's list of values is complete, which is what makes adding
+  `merged` and `rejected` a minor version. `GOVERNANCE.md` and `CONTRIBUTING.md` now defer
+  to the rule instead of contradicting it.
+
+## [1.3.0] - 2026-11-14
+
+### Summary
+- **The first records to leave `active`.** AVE-2026-00052, 00053, 00060 and 00061 are `rejected` (#454, #455). Each is a
+  conventional weakness (OS command injection, path traversal, STDIO shell injection, disabled TLS verification) whose
+  mechanism is unchanged if the model is replaced by a deterministic program. The decision was made in public, in
+  discussion #234, and each record's `rejection_reason` links it. The ids stay resolvable with their full content, and
+  the CVEs cited in 00052 and 00053 stay in their records as evidence. No id was removed, renumbered or reused, and no
+  record was merged or deprecated. A consumer must treat any status other than `active` as not active; every earlier
+  catalog release has only `active` records.
+- **89 records: 85 `active` and 4 `rejected`**, all on schema 1.3.0 (`v1.2.0` shipped schema 1.2.0, which has no
+  `rejected` status). By severity: 1 CRITICAL, 20 HIGH, 66 MEDIUM and 2 LOW across all 89, and 1, 18, 64 and 2 among
+  the 85 `active`. No score or severity changed since `v1.2.0`.
+- **A fourth release asset: the SARIF taxonomy.** `ave-taxonomy.json` is the AVE taxonomy (one taxon per record, the
+  rejected ones included) of exactly this release's records. The release workflow builds it from the release's own
+  `ave-records.json`, `scripts/check_release_assets.py` rebuilds it and demands a byte match, and it is attested with
+  the other data files (#442).
+- **Record text.** 71 records gained `security_boundary`, `missing_control` and `vulnerability_rationale`, so 80 of 89
+  carry them now, and eight fingerprints that had been cut off at 200 characters are repaired.
+- **New checks** run in CI: the revisions ratchet, the severity band, a guard against cut-off fingerprints and the
+  documented field lists. `scripts/ave_conformance.py` checks the output of tools that emit AVE ids.
+- **12 crosswalks**, two of them refreshed (cfgaudit and the agent-evidence vocabulary).
+- Everything below was merged after `v1.2.0` (2026-10-29).
+
+### SARIF
+- **The taxonomy as a verified catalog-release asset** (#442). The `catalog-release` workflow builds
+  `ave-taxonomy.json` with `scripts/build_taxonomy.py` from the release's own `ave-records.json`, stamped with the
+  release's version, the manifest's date and its own download URL, lists it in `SHA256SUMS` and attests it with the
+  other data files. `scripts/check_release_assets.py` regenerates it from the release's records and demands a byte
+  match, naming the field or taxon that differs first, and takes a new `--repo owner/name` (default `aveproject/ave`)
+  so a fork's release is verified against the fork. Releases from v1.3.0 must carry the taxonomy; v1.0.0 to v1.2.0
+  verify as before.
+- **The AVE taxonomy as a canonical file, form C and taxonomy checks** (#420). `dist/ave-taxonomy-latest.json` is the AVE
+  taxonomy as a SARIF 2.1.0 `toolComponent` with a frozen `guid` (`5110b285-34d7-5334-94db-0308b24cfb49`, the UUIDv5 of
+  `https://aveproject.org/taxonomy/AVE`) and one taxon per record, including records whose status is not `active`.
+  `scripts/build_taxonomy.py` builds it deterministically from `dist/ave-records-latest.json` (`--check` fails when it is
+  stale; `--only` builds the subset a scanner embeds; `--release`, `--release-date` and `--download-uri` stamp a release),
+  and the workflow that regenerates `dist/` rebuilds it. `docs/specs/ave-in-sarif.md` moves to v1.2: form C (a tool's own
+  `ruleId`, a rule `relationships` link to the AVE taxonomy, `result.taxa` and `supportedTaxonomies`, recommending `kinds`
+  `["relevant"]` and saying why), the guid as the taxonomy's identity, and a form C example. `scripts/ave_conformance.py`
+  reads form C and gains six checks: `taxonomy_guid_missing`, `taxonomy_guid_mismatch`, `taxon_unknown`,
+  `taxon_name_differs`, `reference_guid_mismatch` and `supported_taxonomies_missing`. Forms A and B are unchanged. The
+  generated file mirrors record text exactly, so it carries the em dashes that AVE-2026-00050 and 00051 have in their
+  titles and description until those records are corrected.
+
+### Records
+- **Four records rejected** (#454, #455). AVE-2026-00052 (command injection, CWE-78), 00053 (path traversal, CWE-22),
+  00060 (STDIO transport shell injection, CWE-78) and 00061 (TLS verification disabled, CWE-295). Each has `status`
+  `rejected`, a `rejection_reason` that states the reason and links the public decision (discussion #234), and a
+  `revisions` entry (`status`, `active` to `rejected`, `status_changed`). Nothing else in them changed: scores,
+  mappings, references and researcher credit stay. Crosswalk rows that name them are refreshed separately.
+- **Taxonomy fields on 71 more records** (#422, #424, #426, #428, #430, #432, #438, #444). `security_boundary`,
+  `missing_control` and `vulnerability_rationale` were added in seven batches covering 64 records, and to seven more
+  (AVE-2026-00004, 00005, 00033, 00040, 00047, 00073 and 00075) whose `vulnerability_rationale.vulnerability` also
+  states what makes the class agentic and not a conventional weakness. Nine records do not carry them yet:
+  AVE-2026-00035, 00049, 00052, 00053, 00054, 00060, 00061, 00062 and 00072.
+- **Eight cut-off fingerprints repaired** (#414). AVE-2026-00023, 00026, 00029, 00030, 00033, 00038, 00039 and
+  00040 had a `behavioral_fingerprint` that stopped mid-word at exactly 200 characters (`... human oversight
+  checkp`), since the AIVSS migration commits of 2026-05-12 and 2026-05-13 (#17, #18). Seven are restored to the
+  sentence each had before the migration; 00030 is completed to "backdoor", a word its description uses. Each has
+  a `revisions` entry (`behavioral_fingerprint`, `declaration_corrected`). The frozen `dist` snapshots and the
+  published v1.2.0 release keep the cut text, as frozen files do; `dist/ave-records-latest.json` and the next
+  catalog release carry the repair.
+
+### Checks
+- **Fingerprint not cut off** (#414). `scripts/validate_records.py` now fails a record whose
+  `behavioral_fingerprint` does not end in sentence-ending punctuation (`.`, `!`, `?`, or a closing bracket,
+  quote or backtick), which is how a cut-off one reads, or is exactly 200 characters long, the length the eight
+  were cut to. The other 81 fingerprints already pass.
+- **Output conformance checker** (#406). `scripts/ave_conformance.py` reads a tool's output and does two
+  separate jobs. `extract` finds the AVE ids in SARIF (either form) or JSON (an `ave_id`, `AVEID`, `AveId` or
+  `ave-id` key at any depth) and records how each was found, so any tool can be scored. `check` judges the output
+  against `docs/specs/ave-in-sarif.md` and a catalog file the caller supplies: ids that do not exist, ids that are
+  not `active` (a `merged` or `rejected` one is reported with its `merged_into` or `rejection_reason`), the
+  `ave_*` run properties and the AVE taxonomy, and a `ruleId` and `ave_id` that disagree. Standard library only,
+  nothing fetched. The AVE-in-SARIF spec now accepts a second form (D6): a tool's own `ruleId`, with
+  `properties.ave_id` on the rule and on each result; the spec moves to v1.1 (revision note 2026-10-31). A result that
+  names no AVE class is a warning, since a tool may report findings outside AVE in the same file; `--require-ids`
+  makes it an error. The implementer guide has a "Check your output" section.
 - **Severity band** (#396). `scripts/validate_records.py` now fails a record whose `severity`, or
   `aivss.aivss_severity` where it carries one, is not the band its `aivss.aivss_score` falls in:
   CRITICAL from 9.0, HIGH from 7.0, MEDIUM from 4.0, LOW below. CLAUDE.md hard rule 6 and the schema
@@ -30,33 +173,33 @@ Format: [Semantic Versioning](https://semver.org). Schema versions and record se
   stamp (#299), the two changes that had no entry. `CONTRIBUTING.md` says when an entry is
   required and which `reason_code` to use.
 
+### Crosswalks
+- **cfgaudit refreshed from v1.16.0 to v1.18.1** (#357). cfgaudit has 116 rules, 66 of them mapped onto 28 classes, and
+  no mapping changed. The two rules added since (CFG115 and CFG116) are unmapped. The 89 records were read again.
+- **The agent-evidence vocabulary mapping refreshed to vocabulary 0.8.0** (#364), 37 terms against the 8 of the first
+  mapping, and the 89 records. Sixteen records carry a mapped field where the old file said none, so the
+  `evidence_vantage` and `verification_basis` rows move from inferred to emitted.
+
+### Documentation
+- **README.** It explains how AVE works and how to use it, and states what is stable (#392). Statements that were no
+  longer true are removed: a coverage badge for a directory that does not exist, and the claim that every record has
+  detection rules in the scanner (#386).
+- **What is immutable** (#404). `CONTRIBUTING.md` and `SECURITY.md` promise that the `ave_id` is never renumbered,
+  reused or deleted, and no longer that records and credit never change.
+- **Implementer guide.** Schema 1.3.0's statuses are described as published (#380), and the guide says which release is
+  the first on schema 1.3.0 and which records have left `active`.
+- **CVSS input audit** (#402), `docs/audits/cvss-input-reconciliation.md`. Of 88 valid CVSS v4.0 vectors, 3 have a
+  stored `cvss_base` equal to the vector's base score and 85 differ; one vector (AVE-2026-00066) is not valid v4.0.
+  Nothing was changed by the audit.
+- **Decisions and a work queue** (#410, #418), `docs/decisions/generic-class-decisions.md` and
+  `docs/decisions/quality-queue.json`: the maintainer's decisions on the 16 generic-class records and a queue of
+  quality work over all 89.
+- **AIVSS v0.8 conformance statement and pilot** (#446), `docs/specs/aivss-v0.8-conformance.md`,
+  `docs/audits/aivss-v0.8-pilot.md` and its data file, with `scripts/aivss_v08.py`, the v0.8 arithmetic in exact decimal,
+  and its tests. This is a proposal. The scores in the records are still computed by the schema 1.x equation, and
+  nothing in this release applies the statement.
+
 ### Schema
-- **Schema 2.0.0** (#399, resolves #395) moves AVE's scoring to the OWASP AIVSS v0.8 equation. AVE had
-  labelled its scores v0.8 but computed `((CVSS_Base + AARS) / 2) x ThM x Mitigation_Factor` with AARS a plain
-  sum, the v0.5 equation with the v0.8 Mitigation_Factor added. It is a major version because `aars` and
-  `thm` change meaning and two `aarf` keys are replaced:
-  - `aivss_score = round_half_up((cvss_base + aars) x mitigation_factor, 1)` with
-    `aars = (10 - cvss_base) x (factor_sum / 10) x thm`. `aivss.aarf` is required and holds all ten factors, each
-    0, 0.5 or 1. `data_access` and `external_dependencies` are removed; `context` (Contextual Awareness) and
-    `opacity` (Opacity and Reflexivity) are added. The other eight keys are kept. `thm` is one of 0.5
-    (Unreported), 0.97 (Proof-of-Concept) or 1 (Attacked); `mitigation_factor` one of 1, 0.83 or 0.67.
-  - All 89 records are re-scored and declare `2.0.0`. Each carries a `revisions` entry with its old and new score,
-    and a second for a change of severity (81 records), and a sentence in `aivss.notes` saying what was
-    assessed (Context and Opacity, by the rules in `references/aivss-scoring.md`), how ThM and
-    Mitigation_Factor mapped, which factors were moved onto the 0, 0.5, 1 scale (17 values on 9 records,
-    nearest point, ties up), and what the removed factors had scored. `cvss_base` is kept as each record
-    states it.
-  - Result: CRITICAL 1 to 40, HIGH 20 to 41, MEDIUM 66 to 8, LOW 2 to 0. The v0.8 equation adds the
-    uplift to the CVSS base instead of averaging with it, so the base is the floor of the score.
-  - `scripts/validate_records.py` computes the v0.8 equation in exact decimal arithmetic and checks 2.x records
-    against it; 1.x records are still checked against the 1.x equation. `tests/test_aivss_v08.py` reproduces
-    the ten worked examples in OWASP's document.
-  - Nothing frozen is touched: schema 1.3.0, `dist/ave-records-v1.3.0.json` and the catalog release v1.2.0 keep
-    the 1.x scores. The build wrote `dist/ave-records-v2.0.0.json` and its manifest, and the new schema file
-    and snapshot pair joined `schema/frozen-artifacts.json`.
-  - Open, not changed here: 85 of the 88 records with a valid CVSS:4.0 vector have a stored `cvss_base` that
-    differs from the base the vector computes to, and one vector (AVE-2026-00066) is not valid CVSS 4.0. Under
-    v0.8 the base matters more, since it is the floor. See #399.
 - **Schema 1.3.0** (#104) implements the deprecation policy in
   `docs/specs/scaling-and-governance.md` section 3, as merged:
   - `status` gains `merged`, with `merged_into` (the surviving `ave_id`) required, and

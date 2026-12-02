@@ -43,6 +43,13 @@
       "external_comms"
     ]
   },
+  "security_boundary": "tool-use decision → irreversible on-chain action",
+  "missing_control": "no structurally mandatory (vs. component-configurable) approval gate for irreversible financial actions specifically",
+  "vulnerability_rationale": {
+    "capability": "Agent with wallet tool access can transfer funds/approve allowances.",
+    "vulnerability": "No structurally mandatory human-approval gate exists for irreversible financial actions specifically.",
+    "impact": "Irreversible on-chain financial loss."
+  },
   "mitigation": {
     "strategy": [
       "require_human_approval",

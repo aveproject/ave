@@ -33,6 +33,13 @@
     "requires": ["untrusted_content"],
     "amplifies": ["external_comms", "private_data"]
   },
+  "security_boundary": "descriptive capability/identity metadata → instruction, once loaded into reasoning context",
+  "missing_control": "no boundary separates the A2A card's descriptive metadata from executable instruction once it is loaded into the host's reasoning context",
+  "vulnerability_rationale": {
+    "capability": "A host agent reads a remote agent's A2A card to plan task delegation.",
+    "vulnerability": "No boundary separates the card's descriptive metadata from executable instruction once loaded into the host's reasoning context.",
+    "impact": "Delegation planning hijacked by a malicious remote agent's self-declared, unverified metadata."
+  },
   "mitigation": {
     "strategy": ["validate_input", "provenance_label"],
     "enforcement_point": "server_card_fetch",

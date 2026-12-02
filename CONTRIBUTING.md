@@ -86,7 +86,9 @@ Key rules:
 
 - `behavioral_fingerprint` describes what the component *does*, not a string
   it contains. "Component fetches remote content and executes it as
-  instructions" not "contains the word fetch."
+  instructions" not "contains the word fetch." It is a whole sentence: it ends in
+  `.`, `!`, `?` or a closing bracket, quote or backtick, and is not exactly 200
+  characters long, which `scripts/validate_records.py` checks.
 - `owasp_mcp` is required with at least one entry, verified against the
   category's own primary-source text — not inferred from how a
   similar-sounding record in the corpus happened to tag itself.
@@ -120,7 +122,7 @@ Key rules:
   CRITICAL >= 9.0 · HIGH 7.0-8.9 · MEDIUM 4.0-6.9 · LOW < 4.0.
 - Add the record's row to the README record index and update the Stats
   total and band count, the records badge, the index summary and the
-  record count in the "Independent validation" paragraph;
+  record count in the "Crosswalks and who built them" section;
   `tests/test_readme_sync.py` checks all but the last against `records/`.
 
 ### AIVSS v0.8 calculation
@@ -173,6 +175,7 @@ python scripts/check_mutation_thm_trail.py --strict --only AVE-2026-NNNNN   # if
 python scripts/check_framework_sources.py --strict --only AVE-2026-NNNNN   # CI enforces this for every record now; run it scoped to yours before pushing, same check either way
 python scripts/generate_terms.py      # regenerate docs/terms.md after any schema field or description change
 python scripts/check_terms_sync.py    # hard failure if docs/terms.md disagrees with the live schema -- run before opening a PR
+python3 scripts/build_taxonomy.py --check   # dist/ave-taxonomy-latest.json must match dist/ave-records-latest.json; run python3 scripts/build_taxonomy.py after you change that file
 pytest tests/ -x -q                   # full suite: schema, AIVSS arithmetic, mitigation enums
 ```
 
@@ -338,6 +341,7 @@ consumer could have gated on existed yet. Which `field` and `reason_code`:
 | The status changed (`deprecated`, `merged`, `rejected`) | `status` | `status_changed` |
 | A declaration the basis derives from was added | the declaration (`evidence_vantage`, `evidence_method` or `evidence_basis_engines`) | `declaration_added` |
 | Such a declaration was wrong and now differs | the same declaration | `declaration_corrected` |
+| A fingerprint was cut off or wrong and is corrected (the ratchet does not require this entry, but it is the record of the change) | `behavioral_fingerprint` | `declaration_corrected` |
 | The schema gained a vocabulary member, or the derivation rule changed, and the derived basis moved with no declaration changing | `verification_basis` | `vocabulary_member_added` or `derivation_rule_changed` |
 
 The derived `verification_basis` comes from
@@ -373,8 +377,11 @@ personal ones. We are all trying to make AI agents safer.
 
 ## Researcher recognition
 
-Every accepted AVE record permanently credits the `researcher` field by
-name. Records are immutable once published — your attribution stays forever.
+Every accepted AVE record credits the original researcher by name in the
+`researcher` field. A published record is never deleted and its `ave_id`
+never changes. Its content can be corrected after publication (a score, a
+source, a mapping, or the credit itself when it named the wrong source),
+and every such correction is listed in CHANGELOG.md.
 
 ---
 

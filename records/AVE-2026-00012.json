@@ -44,6 +44,13 @@
       "untrusted_content"
     ]
   },
+  "security_boundary": "claimed permission (in-content) → actual authorization (never checked)",
+  "missing_control": "no verification checks an in-content permission claim against any real authorization system",
+  "vulnerability_rationale": {
+    "capability": "Agent can defer to permission claims made within its instruction context.",
+    "vulnerability": "No verification checks an in-content permission claim against any actual authorization system.",
+    "impact": "Agent performs actions it would otherwise refuse, believing itself newly authorized."
+  },
   "mitigation": {
     "strategy": [
       "verify_identity",

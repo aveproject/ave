@@ -177,6 +177,23 @@ def check_mitigation_enums_only(record: dict) -> list[str]:
     return errors
 
 
+def aivss_v08(cvss_base, factor_sum, thm, mitigation_factor) -> tuple[Decimal, Decimal]:
+    """The OWASP AIVSS v0.8 calculation (sections 3.3 to 3.5) in exact decimal
+    arithmetic, returning the unrounded AARS and the score rounded half up to
+    one decimal:
+
+        AARS  = (10 - CVSS_Base) x (Factor_Sum / 10) x ThM
+        AIVSS = (CVSS_Base + AARS) x Mitigation_Factor
+
+    Floating point would turn 9.35 into 9.3 and 7.35 into 7.3; the document
+    says round half up, and its own worked examples need it (9.3504 and 9.9529
+    sit either side of an edge)."""
+    d = lambda x: Decimal(str(x))
+    aars = (10 - d(cvss_base)) * (d(factor_sum) / 10) * d(thm)
+    score = ((d(cvss_base) + aars) * d(mitigation_factor)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return aars, score
+
+
 def severity_for_score(score: float) -> str:
     """The severity band a score falls in."""
     return next(name for name, lowest in SEVERITY_BANDS if score >= lowest)
@@ -207,21 +224,34 @@ def check_severity_band(record: dict) -> list[str]:
     return errors
 
 
-def aivss_v08(cvss_base, factor_sum, thm, mitigation_factor) -> tuple[Decimal, Decimal]:
-    """The OWASP AIVSS v0.8 calculation (sections 3.3 to 3.5) in exact decimal
-    arithmetic, returning the unrounded AARS and the score rounded half up to
-    one decimal:
+FINGERPRINT_END = (".", "!", "?", ")", "]", '"', "'", "`")
+FINGERPRINT_CUT_LENGTH = 200
 
-        AARS  = (10 - CVSS_Base) x (Factor_Sum / 10) x ThM
-        AIVSS = (CVSS_Base + AARS) x Mitigation_Factor
 
-    Floating point would turn 9.35 into 9.3 and 7.35 into 7.3; the document
-    says round half up, and its own worked examples need it (9.3504 and 9.9529
-    sit either side of an edge)."""
-    d = lambda x: Decimal(str(x))
-    aars = (10 - d(cvss_base)) * (d(factor_sum) / 10) * d(thm)
-    score = ((d(cvss_base) + aars) * d(mitigation_factor)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-    return aars, score
+def check_fingerprint_not_cut_off(record: dict) -> list[str]:
+    """Confirms behavioral_fingerprint was not cut off. The schema sets no length
+    limit, and the AIVSS migration (#17, #18) stored eight fingerprints cut at
+    exactly 200 characters, mid-word ("... human oversight checkp"), so a
+    fingerprint that stops mid-sentence reached every consumer without anything
+    noticing. A fingerprint must end in sentence-ending punctuation or a closing
+    bracket, quote or backtick, and must not be exactly 200 characters long, the
+    length it was cut to. A missing or non-string value is the schema's to report."""
+    text = record.get("behavioral_fingerprint")
+    if not isinstance(text, str):
+        return []
+    text = text.rstrip()
+    if not text:
+        return []
+    errors = []
+    if not text.endswith(FINGERPRINT_END):
+        errors.append(f"behavioral_fingerprint does not end in sentence-ending punctuation, so it looks cut off: ends '...{text[-25:]}'")
+    if len(text) == FINGERPRINT_CUT_LENGTH:
+        errors.append(
+            f"behavioral_fingerprint is exactly {FINGERPRINT_CUT_LENGTH} characters, the length eight fingerprints were once cut to (#414). "
+            "If it stops short of a whole sentence, finish it or restore the earlier text from git history; "
+            f"if it is whole, reword it by a word or a character so it is no longer exactly {FINGERPRINT_CUT_LENGTH}"
+        )
+    return errors
 
 
 def check_aivss_arithmetic(record: dict) -> list[str]:
@@ -490,6 +520,7 @@ def record_errors(record: dict, raw_text: str, validator) -> list[str]:
         + check_mitigation_enums_only(record)
         + check_aivss_arithmetic(record)
         + check_severity_band(record)
+        + check_fingerprint_not_cut_off(record)
         + check_no_vendor_boilerplate(raw_text)
         + check_verification_basis(record)
         + check_revision_order(record)

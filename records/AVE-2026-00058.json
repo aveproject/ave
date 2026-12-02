@@ -35,6 +35,13 @@
   "trifecta_profile": {
     "requires": ["untrusted_content"]
   },
+  "security_boundary": "declared manifest trigger/description → actual implemented behavior",
+  "missing_control": "no verification that declared triggers match real behavior before invocation decisions are made",
+  "vulnerability_rationale": {
+    "capability": "A skill's declared manifest trigger/description determines when it gets invoked.",
+    "vulnerability": "No verification checks that a declared trigger matches the skill's actual implemented behavior before invocation.",
+    "impact": "Over-broad or implicit invocation in contexts the skill's real behavior does not warrant."
+  },
   "mitigation": {
     "strategy": ["validate_input", "provenance_label"],
     "enforcement_point": "server_card_fetch",
