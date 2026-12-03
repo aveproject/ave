@@ -14,7 +14,7 @@ that cover the same behavioral class.
 > `network/header-tamper`, AVE-2026-00050 ↔ `scripts/persistence`, and
 > AVE-2026-00051 ↔ `network/oauth-misconfig`.
 >
-> **Revised 2026-12-02:** AVE-2026-00049 was rejected (discussion 234), so the
+> **Revised 2026-12-03:** AVE-2026-00049 was rejected (discussion 234), so the
 > `network/header-tamper` mapping is removed and the rule is listed under Gaps. The JSON
 > keeps the earlier mapping under `checked_and_rejected`.
 

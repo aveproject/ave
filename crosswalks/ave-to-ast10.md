@@ -30,7 +30,7 @@ layers, and indicators of compromise underneath each principle.
 > 19 to 17. The source line stays at v1.1.0, 56 records: that is the tree this crosswalk was
 > mapped against, where both records were active. 54 of the 56 are active now (37 referenced,
 > 17 not). Records added after v1.1.0 are not mapped here.
-> - 2026-12-02: AVE-2026-00049 and AVE-2026-00054 were rejected (discussion 234). They are removed from AST01, AST06 and the gaps table, and each keeps a short rejected-record note below. The JSON keeps them under `checked_and_rejected`. The referenced count falls from 37 to 35 and the unmapped count stays 17; 52 of the 56 records in the v1.1.0 tree are active now.
+> - 2026-12-03: AVE-2026-00049 and AVE-2026-00054 were rejected (discussion 234). They are removed from AST01, AST06 and the gaps table, and each keeps a short rejected-record note below. The JSON keeps them under `checked_and_rejected`. The referenced count falls from 37 to 35 and the unmapped count stays 17; 52 of the 56 records in the v1.1.0 tree are active now.
 
 ---
 

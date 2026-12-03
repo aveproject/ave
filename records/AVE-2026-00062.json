@@ -52,7 +52,7 @@
   "researcher": "Saray Chak",
   "researcher_url": "https://bawbel.io",
   "published": "2026-07-27T00:00:00Z",
-  "last_updated": "2026-12-02T00:00:00Z",
+  "last_updated": "2026-12-03T00:00:00Z",
   "references": [
     {
       "tag": "CWE-1357",
@@ -106,7 +106,7 @@
       "reason": "Rescored under OWASP AIVSS v0.8 in #399 (schema 2.0.0)."
     },
     {
-      "date": "2026-12-02",
+      "date": "2026-12-03",
       "field": "status",
       "from": "active",
       "to": "rejected",

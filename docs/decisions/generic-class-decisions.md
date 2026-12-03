@@ -1,6 +1,6 @@
 # Generic-class decisions
 
-Decided by the maintainer on 2026-10-31, recorded here for issue #410. Updated 2026-12-02: the three deferred records, 00049, 00054 and 00062, were rejected through a second public decision on #234. No record is changed by this document: it states what was decided and why, so that the pull requests that apply each decision can point at it.
+Decided by the maintainer on 2026-10-31, recorded here for issue #410. Updated 2026-12-03: the three deferred records, 00049, 00054 and 00062, were rejected through a second public decision on #234. No record is changed by this document: it states what was decided and why, so that the pull requests that apply each decision can point at it.
 
 ## What this covers
 
@@ -29,7 +29,7 @@ Discussion [#234](https://github.com/orgs/aveproject/discussions/234) has been o
 
 - **JUSTIFY** (7): the record stays and its `vulnerability_rationale` states the agentic-specific distinction. 00004, 00005, 00033 and 00040 also need a primary source found.
 - **JUSTIFY if written** (2): 00035 and 00072 stay only if their records state the agentic distinction and answer the audit's Q6 (would a deterministic program with the same flaw have essentially the same vulnerability?). If they are not written, they are rejected.
-- **DEFER** (3): 00049, 00054 and 00062 stay as they are, deferred on 2026-10-31. Before the 2.0.0 release each either states the distinction or is rejected (00062 may instead be merged into an active record). Update 2026-12-02: all three were then rejected; see each record below.
+- **DEFER** (3): 00049, 00054 and 00062 stay as they are, deferred on 2026-10-31. Before the 2.0.0 release each either states the distinction or is rejected (00062 may instead be merged into an active record). Update 2026-12-03: all three were then rejected; see each record below.
 - **REJECT** (4): 00052, 00053, 00060 and 00061 get `status: rejected`, through one public decision on #234. The pull request that changes their status opens a week after that decision is posted.
 - **DEFER, then REJECT** (3): 00049, 00054 and 00062 were deferred on 2026-10-31 and then rejected through a second public decision on #234 (2026-11-25). Their pull request opened a week after that decision was posted, as for the four above.
 
@@ -125,7 +125,7 @@ It fits 00004, 00005 and 00033 in full. 00047 and 00075 use its second half (too
 - **Concrete or only asserted:** Unwritten, plausible.
 - **Decision:** DEFER. Without that argument the record reads as a port of a known web class, and the audit named merge or deprecate as the reasonable alternative. It is deferred, not rejected, so that the argument can be written if it holds.
 - **Next step:** Deferred on 2026-10-31. Before the 2.0.0 release either the record states the injection-reachability argument, with evidence, or it is rejected.
-- **Decision, 2026-12-02:** REJECT. No agentic-specific distinction was written, and the record's references are general web security material (the OWASP testing guide, CWE-644, CWE-20 and PortSwigger), none naming an agentic incident. Swap the model for a deterministic program and the mechanism is unchanged. Rejected through the second decision on #234; `rejection_reason` is that comment's URL.
+- **Decision, 2026-12-03:** REJECT. No agentic-specific distinction was written, and the record's references are general web security material (the OWASP testing guide, CWE-644, CWE-20 and PortSwigger), none naming an agentic incident. Swap the model for a deterministic program and the mechanism is unchanged. Rejected through the second decision on #234; `rejection_reason` is that comment's URL.
 - **Cited in crosswalks:** `ave-to-ast10.md`, `ave-to-owasp-mcp.md`, `clawscan-to-ave.md`, `skillspector-to-ave.md`. The rejection pull request moves those rows to `checked_and_rejected` and does not touch `ave-to-owasp-mcp.md`, which is handled in #488.
 
 ### AVE-2026-00052: Command injection via unsanitized tool-call parameter in MCP server implementation
@@ -162,7 +162,7 @@ It fits 00004, 00005 and 00033 in full. 00047 and 00075 use its second half (too
 - **Concrete or only asserted:** Unwritten, plausible.
 - **Decision:** DEFER. The angle is statable but unevidenced. It is deferred so that it can be written, with evidence, or the record rejected.
 - **Next step:** Deferred on 2026-10-31. Before the 2.0.0 release the record states the distinction or is rejected.
-- **Decision, 2026-12-02:** REJECT. The distinction stayed unevidenced. The record has the strongest evidence of the three, CVE-2026-5752 and CERT/CC VU#414811, but it is evidence of a conventional implementation flaw, as for 00052 and 00053: swap the model for a deterministic program and the mechanism is unchanged. The CVE and CERT/CC entries stay on the record as evidence. Rejected through the second decision on #234; `rejection_reason` is that comment's URL.
+- **Decision, 2026-12-03:** REJECT. The distinction stayed unevidenced. The record has the strongest evidence of the three, CVE-2026-5752 and CERT/CC VU#414811, but it is evidence of a conventional implementation flaw, as for 00052 and 00053: swap the model for a deterministic program and the mechanism is unchanged. The CVE and CERT/CC entries stay on the record as evidence. Rejected through the second decision on #234; `rejection_reason` is that comment's URL.
 - **Cited in crosswalks:** `ave-to-ast10.md`, `ave-to-owasp-mcp.md`. The rejection pull request moves the AST06 row to `checked_and_rejected` and does not touch `ave-to-owasp-mcp.md`, which is handled in #488.
 
 ### AVE-2026-00060: STDIO transport shell injection via unsanitized tool call parameters
@@ -199,7 +199,7 @@ It fits 00004, 00005 and 00033 in full. 00047 and 00075 use its second half (too
 - **Concrete or only asserted:** Unwritten, and weaker than its siblings.
 - **Decision:** DEFER. The audit decision was JUSTIFY-OR-MERGE at low confidence. It is deferred so that the choice between an argument, a merge into an active record and a rejection is made once.
 - **Next step:** Deferred on 2026-10-31. Before the 2.0.0 release it states the distinction, is merged (`merged_into` an active record) or is rejected. Its references are only taxonomy pages and its own file.
-- **Decision, 2026-12-02:** REJECT. A dependency that is not pinned is a conventional weakness (CWE-1357, its only reference) whose mechanism is unchanged if the model is replaced by a deterministic program. The option to merge it into an active record was not taken. Rejected through the second decision on #234; `rejection_reason` is that comment's URL.
+- **Decision, 2026-12-03:** REJECT. A dependency that is not pinned is a conventional weakness (CWE-1357, its only reference) whose mechanism is unchanged if the model is replaced by a deterministic program. The option to merge it into an active record was not taken. Rejected through the second decision on #234; `rejection_reason` is that comment's URL.
 - **Cited in crosswalks:** `ave-to-maestro.md`, `cfgaudit-to-ave.md`, `skillspector-to-ave.md`. cfgaudit's crosswalk says this record closes the supply-chain pinning surface, so any outcome other than keeping it reaches cfgaudit. The rejection pull request does not change cfgaudit's crosswalk; it is its author's to update.
 
 ### AVE-2026-00072: MCP server bound to all network interfaces with no authentication step (NeighborJack)

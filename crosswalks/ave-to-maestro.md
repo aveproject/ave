@@ -11,7 +11,7 @@ named threats). The clearest, most unambiguous mechanism matches first, the
 same pilot-first approach already used for the OpenCRE and OWASP GenAI
 Crosswalk submissions.
 
-*Revised 2026-12-02: AVE-2026-00062 was rejected (discussion 234), so its Layer 3 mapping is removed; see below.*
+*Revised 2026-12-03: AVE-2026-00062 was rejected (discussion 234), so its Layer 3 mapping is removed; see below.*
 
 ## The versioning premise, checked before building anything
 

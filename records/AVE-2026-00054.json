@@ -62,7 +62,7 @@
   "researcher": "Jeremy Brown (CERT/CC)",
   "researcher_url": "https://kb.cert.org/vuls/id/414811",
   "published": "2026-07-10T00:00:00Z",
-  "last_updated": "2026-12-02T00:00:00Z",
+  "last_updated": "2026-12-03T00:00:00Z",
   "references": [
     {
       "tag": "CERT/CC VU#414811",
@@ -155,7 +155,7 @@
       "reason": "Rescored under OWASP AIVSS v0.8 in #399 (schema 2.0.0)."
     },
     {
-      "date": "2026-12-02",
+      "date": "2026-12-03",
       "field": "status",
       "from": "active",
       "to": "rejected",
