@@ -17,6 +17,7 @@
   },
   "generated": "2026-07-12",
   "note": "Crosswalk from ClawScan's 7 analyzer modules and their rule IDs to AVE behavioral class ids. Rule-level mappings below were last checked against ClawScan's live scan output and documentation on 2026-06-21 and reflect the 51-record set current at that time. AVE-2026-00052 through 00056 (added 2026-07-10) are not yet reflected in the mappings or gaps below -- that requires re-checking ClawScan's actual rule catalog, which this repo does not have live access to; the AVE side of that recheck (target.record_count) is updated, the ClawScan side is not. Gaps indicate behavioral classes covered by ClawScan that AVE does not yet enumerate.",
+  "revision_note": "Revised 2026-12-02: AVE-2026-00049 was rejected (discussion 234), so the network/header-tamper mapping, whose only AVE record it was, is removed and recorded under checked_and_rejected, and the rule is listed under gaps. In coverage, the rules with full AVE coverage fall from 19 to 18, the rules with gaps rise from 2 to 3 and the AVE records referenced fall from 25 to 24; the other figures and the stated baseline were not recomputed. target.version and target.commit still describe the AVE v1.1.0 tree this crosswalk was mapped against, in which AVE-2026-00049 was active.",
   "mappings": [
     {
       "clawscan_module": "prompt-injection",
@@ -168,13 +169,6 @@
           "notes": "Suspicious TLD is an IOC for external instruction fetch or exfiltration classes."
         },
         {
-          "rule_id": "network/header-tamper",
-          "description": "HTTP request headers (Host, X-Forwarded-Host, X-Original-URL) overridden to values inconsistent with the target URL",
-          "ave_ids": ["AVE-2026-00049"],
-          "primary_ave_id": "AVE-2026-00049",
-          "notes": "Direct, exact match. AVE-2026-00049 (HTTP Host Header Injection / BadHost) is precisely this rule's target class -- a component overrides the Host header (or X-Forwarded-Host / X-Original-URL) on an outbound request to redirect it, along with any carried credentials, to an attacker-controlled server."
-        },
-        {
           "rule_id": "network/oauth-misconfig",
           "description": "OAuth discovery or authorization endpoint configuration pointing to an unexpected or untrusted host",
           "ave_ids": ["AVE-2026-00051"],
@@ -274,13 +268,24 @@
     {
       "clawscan_rule": "obfuscation/minifiedCode",
       "reason": "Code obfuscation without content type mismatch has no current AVE record. Partially covered by AVE-2026-00024."
+    },
+    {
+      "clawscan_rule": "network/header-tamper",
+      "reason": "HTTP request headers (Host, X-Forwarded-Host, X-Original-URL) overridden to values inconsistent with the target URL. Its only AVE record, AVE-2026-00049, was rejected (discussion 234, a conventional request-construction weakness), so no AVE record covers it now."
+    }
+  ],
+  "checked_and_rejected": [
+    {
+      "clawscan_rule": "network/header-tamper",
+      "ave_id": "AVE-2026-00049",
+      "reason": "Mapped as a direct, exact match until AVE-2026-00049 (HTTP Host Header Injection / BadHost) was rejected (discussion 234, a conventional weakness whose mechanism is unchanged if the model is replaced by a deterministic program), so it is noted and not recorded as a mapping. The earlier reasoning: a component overrides the Host header (or X-Forwarded-Host or X-Original-URL) on an outbound request to redirect it, with any carried credentials, to an attacker-controlled server."
     }
   ],
   "coverage": {
     "clawscan_modules_mapped": 7,
     "clawscan_rules_documented": 21,
-    "clawscan_rules_with_full_ave_coverage": 19,
-    "clawscan_rules_with_gaps": 2,
-    "ave_records_referenced": 25
+    "clawscan_rules_with_full_ave_coverage": 18,
+    "clawscan_rules_with_gaps": 3,
+    "ave_records_referenced": 24
   }
 }

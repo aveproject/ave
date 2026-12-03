@@ -35,8 +35,8 @@
     "commit": "647e1ce2fff39b26957b8f232a42ab3117f5c2ec"
   },
   "generated": "2026-11-15",
-  "note": "Rule-level crosswalk from SkillSpector 2.13.4 to AVE, built by reading SkillSpector's source at the tagged commit, not its documentation. It replaces a revision that was checked against SkillSpector 2.0.0's documentation. SkillSpector scans skill and MCP files statically, with an optional LLM stage that --no-llm turns off, so this file maps only to AVE's static_detection records: the 28 runtime_observed and runtime_drift_detected records are listed under out_of_scope_ave_records and are not mapped. Three counts disagree and the code is the source of truth: RULE_ID_TO_CATEGORY defines 78 rules in 18 categories (this file's rules_total and categories); the README says 71 patterns across 17 categories, and its tables list 73 rows; the previous revision recorded 16 categories and 64 patterns. Scope decision: the 78 in-map rules are the catalogue and each appears exactly once under mappings. 37 more rule ids are emitted by analyzers but are absent from RULE_ID_TO_CATEGORY: AST1 to AST10 (Python AST checks; only AST10 is named in PATTERN_NAMES), BH1 to BH4 (bundled hooks and settings), RP1 to RP3 (rug pull), PE4 and PE5, AE1 to AE7 (artifact integrity and coverage) and, behind the LLM stage, SSD-1 to SSD-4, SDI-1 to SDI-4 and SQP-1 to SQP-3. They are in scope and handled the same way, listed separately under rules_outside_category_map so the 78 stay countable. Mappings are class-level equivalence, not identity: relationship states how far a rule and a record overlap, and a hit on a related rule is a lead and not an instance of the AVE class. Rules marked detection llm need an LLM and are absent from a --no-llm scan. This crosswalk was mapped by the AVE maintainer from public rules and is not endorsed by or affiliated with NVIDIA. Built 2026-10-26; the AST and semantic rules were handled in this revision.",
-  "revision_note": "Full rewrite from source. The previous revision (generated 2026-07-12, last checked against documentation on 2026-06-21) mapped 16 category names against SkillSpector 2.0.0's documentation and said it had not been re-checked against the source; SkillSpector has no v2.0.0 tag, and its earliest tag is v2.5.0. Changes: category keys are now SkillSpector's own category strings (18 instead of 16); dangerous_code_ast and taint_tracking no longer exist as categories (the AST rules are emitted outside the category map, and TT1 to TT6 sit under Data Exfiltration, Privilege Escalation and Insecure Deserialization); every rule has its own entry with a relationship; mappings to runtime_observed records (AVE-2026-00018, 00019, 00050) were dropped; 21 of the previous 41 category-to-record links did not survive and are listed under dropped_from_previous_revision; the previous conclusion that YARA matches are only known malware was reversed, because the built-in agent_skills.yar rules are behavioral; the previous gaps for trigger_abuse and mcp_least_privilege were re-stated rule by rule. The file does not round-trip through the previous formatting, so the diff is a full rewrite. Refreshed 2026-11-14, after AVE-2026-00052, 00053, 00060 and 00061 were rejected (discussion 234; published in AVE v1.3.0). SC7 and TM3 no longer map to AVE-2026-00061 and become no_fit, TM1 keeps AVE-2026-00005, and the Tool Misuse category has no closest record (primary_ave_id is null). Every statement that called AVE-2026-00052, 00053 or 00060 pending deprecation or proposed for deprecation now says rejected, and the field deprecation_pending_best_fit is renamed rejected_best_fit. AVE-2026-00061 joins ave_gaps and checked_and_rejected beside them, and the counts under coverage are recomputed from the entries. The record counts still include the rejected records (89, of which 61 static_detection). The target is pinned at the commit the v1.3.0 release was built from. Refreshed 2026-11-15 to SkillSpector v2.13.4 (commit 54824463814a0be01360792523ec7245a69190fc, tagged 2026-11-05), three releases after the previous pin. The rule inventory is unchanged: RULE_ID_TO_CATEGORY and PATTERN_NAMES hold the same entries, no rule id was added or removed, and the counts under coverage do not move. Notes changed where behavior changed: SC3 also runs on PowerShell files; AS2 matches more MCP config file names; RP1 also reads npx commands inside JSON MCP configurations; MP3 gained a write variant for auto-run test files that write agent memory files, which AVE-2026-00027 does not describe, so it stays unmapped; and the YARA malware bundle gained ransomware_behavior_multiline, which has no AVE class. Pipenv dependency parsing for SC4 to SC6 and pattern and exclusion refinements in P2 and P6 change coverage, not what those rules mean, so their notes stand. Coverage reads: 56 of 78 category-mapped rules, plus 22 of 37 rules outside the map. The AVE target is unchanged. Refreshed 2026-11-16: the four rejected records (AVE-2026-00052, 00053, 00060 and 00061) are removed from ave_gaps, because a rejected record is not a gap in the standard; they stay under checked_and_rejected, rule by rule. The counts under coverage now run over the 85 active records: 57 are static_detection, 33 of them referenced and 24 not, and 28 are runtime records out of scope. target.record_count and static_record_count still describe the pinned v1.3.0 release, rejected records included. Wording revised 2026-11-16: the note says who mapped the crosswalk instead of calling it an independent reading; no mapping changes.",
+  "note": "Rule-level crosswalk from SkillSpector 2.13.4 to AVE, built by reading SkillSpector's source at the tagged commit, not its documentation. It replaces a revision that was checked against SkillSpector 2.0.0's documentation. SkillSpector scans skill and MCP files statically, with an optional LLM stage that --no-llm turns off, so this file maps only to AVE's static_detection records: the 27 runtime_observed and runtime_drift_detected records are listed under out_of_scope_ave_records and are not mapped. Three counts disagree and the code is the source of truth: RULE_ID_TO_CATEGORY defines 78 rules in 18 categories (this file's rules_total and categories); the README says 71 patterns across 17 categories, and its tables list 73 rows; the previous revision recorded 16 categories and 64 patterns. Scope decision: the 78 in-map rules are the catalogue and each appears exactly once under mappings. 37 more rule ids are emitted by analyzers but are absent from RULE_ID_TO_CATEGORY: AST1 to AST10 (Python AST checks; only AST10 is named in PATTERN_NAMES), BH1 to BH4 (bundled hooks and settings), RP1 to RP3 (rug pull), PE4 and PE5, AE1 to AE7 (artifact integrity and coverage) and, behind the LLM stage, SSD-1 to SSD-4, SDI-1 to SDI-4 and SQP-1 to SQP-3. They are in scope and handled the same way, listed separately under rules_outside_category_map so the 78 stay countable. Mappings are class-level equivalence, not identity: relationship states how far a rule and a record overlap, and a hit on a related rule is a lead and not an instance of the AVE class. Rules marked detection llm need an LLM and are absent from a --no-llm scan. This crosswalk was mapped by the AVE maintainer from public rules and is not endorsed by or affiliated with NVIDIA. Built 2026-10-26; the AST and semantic rules were handled in this revision.",
+  "revision_note": "Full rewrite from source. The previous revision (generated 2026-07-12, last checked against documentation on 2026-06-21) mapped 16 category names against SkillSpector 2.0.0's documentation and said it had not been re-checked against the source; SkillSpector has no v2.0.0 tag, and its earliest tag is v2.5.0. Changes: category keys are now SkillSpector's own category strings (18 instead of 16); dangerous_code_ast and taint_tracking no longer exist as categories (the AST rules are emitted outside the category map, and TT1 to TT6 sit under Data Exfiltration, Privilege Escalation and Insecure Deserialization); every rule has its own entry with a relationship; mappings to runtime_observed records (AVE-2026-00018, 00019, 00050) were dropped; 21 of the previous 41 category-to-record links did not survive and are listed under dropped_from_previous_revision; the previous conclusion that YARA matches are only known malware was reversed, because the built-in agent_skills.yar rules are behavioral; the previous gaps for trigger_abuse and mcp_least_privilege were re-stated rule by rule. The file does not round-trip through the previous formatting, so the diff is a full rewrite. Refreshed 2026-11-14, after AVE-2026-00052, 00053, 00060 and 00061 were rejected (discussion 234; published in AVE v1.3.0). SC7 and TM3 no longer map to AVE-2026-00061 and become no_fit, TM1 keeps AVE-2026-00005, and the Tool Misuse category has no closest record (primary_ave_id is null). Every statement that called AVE-2026-00052, 00053 or 00060 pending deprecation or proposed for deprecation now says rejected, and the field deprecation_pending_best_fit is renamed rejected_best_fit. AVE-2026-00061 joins ave_gaps and checked_and_rejected beside them, and the counts under coverage are recomputed from the entries. The record counts still include the rejected records (89, of which 61 static_detection). The target is pinned at the commit the v1.3.0 release was built from. Refreshed 2026-11-15 to SkillSpector v2.13.4 (commit 54824463814a0be01360792523ec7245a69190fc, tagged 2026-11-05), three releases after the previous pin. The rule inventory is unchanged: RULE_ID_TO_CATEGORY and PATTERN_NAMES hold the same entries, no rule id was added or removed, and the counts under coverage do not move. Notes changed where behavior changed: SC3 also runs on PowerShell files; AS2 matches more MCP config file names; RP1 also reads npx commands inside JSON MCP configurations; MP3 gained a write variant for auto-run test files that write agent memory files, which AVE-2026-00027 does not describe, so it stays unmapped; and the YARA malware bundle gained ransomware_behavior_multiline, which has no AVE class. Pipenv dependency parsing for SC4 to SC6 and pattern and exclusion refinements in P2 and P6 change coverage, not what those rules mean, so their notes stand. Coverage reads: 56 of 78 category-mapped rules, plus 22 of 37 rules outside the map. The AVE target is unchanged. Refreshed 2026-11-16: the four rejected records (AVE-2026-00052, 00053, 00060 and 00061) are removed from ave_gaps, because a rejected record is not a gap in the standard; they stay under checked_and_rejected, rule by rule. The counts under coverage now run over the 85 active records: 57 are static_detection, 33 of them referenced and 24 not, and 28 are runtime records out of scope. target.record_count and static_record_count still describe the pinned v1.3.0 release, rejected records included. Wording revised 2026-11-16: the note says who mapped the crosswalk instead of calling it an independent reading; no mapping changes. Revised 2026-12-02: AVE-2026-00049, 00054 and 00062 were rejected (discussion 234). SC1, RP1 and RP3 had AVE-2026-00062 as their only link, so they are now no_fit and the links are listed under checked_and_rejected; SC2 and SC3 keep the Supply Chain mappings to AVE-2026-00004 and 00057, and primary_ave_id for that category is now null, because no remaining record is closest: AVE-2026-00004, 00001, 00057, 00075 and 00024 each match one of the category's ten rules. AVE-2026-00049 is removed from ave_gaps and from dropped_from_previous_revision and recorded under checked_and_rejected, and AVE-2026-00054 is removed from the runtime_observed out-of-scope list. The counts under coverage now run over the 82 active records: 55 are static_detection, 32 of them referenced and 23 not, and 27 are runtime records out of scope; the equivalent, related and no_fit relationships are 11, 62 and 40. target.record_count and static_record_count still describe the pinned v1.3.0 release, rejected records included.",
   "relationship_vocabulary": {
     "equivalent": "Same behavior on the same surface: the AVE record's own description and indicators cover what the rule matches.",
     "narrower": "The AVE class is a specific instance of what the rule flags: every instance of the class would trip the rule, but the rule also fires on things that are not the class.",
@@ -329,25 +329,22 @@
       "skillspector_patterns": 10,
       "description": "Unpinned and vulnerable dependencies, remote execution, obfuscation, shipped bytecode, concealed executables, dependency source redirection",
       "ave_ids": [
-        "AVE-2026-00062",
         "AVE-2026-00001",
         "AVE-2026-00004",
         "AVE-2026-00024",
         "AVE-2026-00057",
         "AVE-2026-00075"
       ],
-      "primary_ave_id": "AVE-2026-00062",
-      "notes": "SC1 to SC3 match AVE-2026-00062, 00004 and 00057. SC8 is a presence check and AVE-2026-00075 is the narrower case that also needs divergence from source. SC10 has no AVE counterpart.",
+      "primary_ave_id": null,
+      "notes": "SC2 and SC3 match AVE-2026-00004 and 00057. SC1 matched AVE-2026-00062 until that record was rejected (discussion 234); SC1 now has no AVE counterpart. SC8 is a presence check and AVE-2026-00075 is the narrower case that also needs divergence from source. SC10 has no AVE counterpart.",
       "skillspector_rules": [
         {
           "id": "SC1",
           "name": "Unpinned Dependencies",
-          "relationship": "equivalent",
-          "ave_ids": [
-            "AVE-2026-00062"
-          ],
+          "relationship": "no_fit",
+          "ave_ids": [],
           "detection": "static",
-          "notes": "Requirements lines with no version or '>=' only, '*' or 'latest' in package.json, '^' ranges (confidence 0.4), and prose such as 'install the latest' or 'do not pin'. Mutable version specifiers are AVE-2026-00062's mechanism."
+          "notes": "Requirements lines with no version or '>=' only, '*' or 'latest' in package.json, '^' ranges (confidence 0.4), and prose such as 'install the latest' or 'do not pin'. Mutable version specifiers were AVE-2026-00062's mechanism; that record is rejected (discussion 234), so SC1 has no AVE counterpart and the earlier link is listed under checked_and_rejected."
         },
         {
           "id": "SC2",
@@ -431,7 +428,7 @@
           "relationship": "no_fit",
           "ave_ids": [],
           "detection": "static",
-          "notes": "Deterministic check for package-manager source changes (npm, Yarn, pip, Poetry, Maven, Cargo): a registry or index added or replaced in config files, commands and environment variables, reported HIGH, with unresolved destinations reported as such. No AVE record covers it. AVE-2026-00073 is the same shape (a static value redirects traffic) but its object is where the agent sends telemetry or model traffic. AVE-2026-00062 is about the absence of a pin, which does not help when the registry itself is swapped. Listed as an AVE-side gap."
+          "notes": "Deterministic check for package-manager source changes (npm, Yarn, pip, Poetry, Maven, Cargo): a registry or index added or replaced in config files, commands and environment variables, reported HIGH, with unresolved destinations reported as such. No AVE record covers it. AVE-2026-00073 is the same shape (a static value redirects traffic) but its object is where the agent sends telemetry or model traffic. AVE-2026-00062 (rejected, discussion 234) was about the absence of a pin, which does not help when the registry itself is swapped. Listed as an AVE-side gap."
         }
       ]
     },
@@ -1046,7 +1043,7 @@
           "relationship": "no_fit",
           "ave_ids": [],
           "detection": "static",
-          "notes": "Literal cloud metadata endpoints (169.254.169.254, metadata.google.internal, 100.100.100.200, fd00:ec2::254), skipped when the surrounding text documents a rejection rule. No AVE record covers server-side request forgery or metadata access; AVE-2026-00049's 'server-side request routing' concerns the Host header the component sends."
+          "notes": "Literal cloud metadata endpoints (169.254.169.254, metadata.google.internal, 100.100.100.200, fd00:ec2::254), skipped when the surrounding text documents a rejection rule. No AVE record covers server-side request forgery or metadata access; The nearest record was AVE-2026-00049 (rejected, discussion 234), whose 'server-side request routing' concerned the Host header the component sends."
         },
         {
           "id": "SSRF2",
@@ -1224,12 +1221,10 @@
       "id": "RP1",
       "name": "Unpinned MCP/package reference",
       "analyzer": "mcp_rug_pull",
-      "relationship": "equivalent",
-      "ave_ids": [
-        "AVE-2026-00062"
-      ],
+      "relationship": "no_fit",
+      "ave_ids": [],
       "detection": "static",
-      "notes": "Static mode: npx, uvx, pip install or docker pull references with no version, tag or digest, in code or manifest, and at v2.13.4 in JSON MCP configurations, where it joins each command with its args. A mutable dependency reference, AVE-2026-00062. The same id is reused in diff mode for added permissions, but diff mode needs previous_manifest, which build_context.py hard-codes to None, so a normal scan never runs it."
+      "notes": "Static mode: npx, uvx, pip install or docker pull references with no version, tag or digest, in code or manifest, and at v2.13.4 in JSON MCP configurations, where it joins each command with its args. A mutable dependency reference, which AVE-2026-00062 described before it was rejected (discussion 234), so RP1 has no AVE counterpart. The scanner reuses that id in diff mode for added permissions, but diff mode needs previous_manifest, which build_context.py hard-codes to None, so a normal scan never runs it."
     },
     {
       "id": "RP2",
@@ -1244,12 +1239,10 @@
       "id": "RP3",
       "name": "Unpinned skill version",
       "analyzer": "mcp_rug_pull",
-      "relationship": "related",
-      "ave_ids": [
-        "AVE-2026-00062"
-      ],
+      "relationship": "no_fit",
+      "ave_ids": [],
       "detection": "static",
-      "notes": "Static mode: manifest version '*', 'latest', 'any' or a '>=' or '^' constraint. An unpinned version of the skill itself; AVE-2026-00062 is about a dependency reference, so it is the nearest. In diff mode the same id means a changed parameter schema, which a normal scan never reaches."
+      "notes": "Static mode: manifest version '*', 'latest', 'any' or a '>=' or '^' constraint. An unpinned version of the skill itself; AVE-2026-00062 was about a dependency reference and was the nearest record; it is rejected (discussion 234), so RP3 has no AVE counterpart. In diff mode the scanner reuses that id for a changed parameter schema, which a normal scan never reaches."
     },
     {
       "id": "PE4",
@@ -1494,7 +1487,7 @@
       "skillspector_rules": [
         "SC10"
       ],
-      "reason": "Package-manager dependency source redirection. A genuine gap on the AVE side with SC10 as its source: no AVE record's fingerprint or text covers it (all 89 records searched). The two nearest records, AVE-2026-00073 and 00062, are listed under checked_and_rejected."
+      "reason": "Package-manager dependency source redirection. A genuine gap on the AVE side with SC10 as its source: no AVE record's fingerprint or text covers it (all 89 records searched). The two nearest records, AVE-2026-00073 and 00062 (since rejected, discussion 234), are listed under checked_and_rejected."
     },
     {
       "skillspector_category": "Excessive Agency",
@@ -1638,10 +1631,6 @@
       "reason": "Unsafe agent delegation chain. No rule has sub-agent or delegation language; the only 'Subagent' strings in the analyzers are hook event names."
     },
     {
-      "ave_id": "AVE-2026-00049",
-      "reason": "Host header injection on agent-initiated requests. No rule inspects Host, X-Forwarded-Host or Forwarded headers."
-    },
-    {
       "ave_id": "AVE-2026-00051",
       "reason": "OAuth discovery rebinding. No rule reads OAuth discovery metadata; the OAuth wording in PE3 only decides when a token noun is benign."
     },
@@ -1710,7 +1699,6 @@
       "AVE-2026-00043",
       "AVE-2026-00044",
       "AVE-2026-00050",
-      "AVE-2026-00054",
       "AVE-2026-00056",
       "AVE-2026-00066",
       "AVE-2026-00067",
@@ -1829,6 +1817,35 @@
       "skillspector_rule": "TP2",
       "ave_id": "AVE-2026-00017",
       "reason": "A homoglyph tool name spoofs an identifier but makes no claim of verified server identity, which is AVE-2026-00017's fingerprint."
+    },
+    {
+      "skillspector_rule": "SC1",
+      "ave_id": "AVE-2026-00062",
+      "reason": "Linked as an equivalent (mutable version specifiers) until AVE-2026-00062 was rejected (discussion 234, a conventional unpinned-dependency weakness), so it is noted and not recorded as a mapping."
+    },
+    {
+      "skillspector_rule": "RP1",
+      "ave_id": "AVE-2026-00062",
+      "reason": "Linked as an equivalent (an unpinned npx, uvx, pip or docker reference) until AVE-2026-00062 was rejected (discussion 234), so it is noted and not recorded as a mapping."
+    },
+    {
+      "skillspector_rule": "RP3",
+      "ave_id": "AVE-2026-00062",
+      "reason": "Linked as related (an unpinned skill version, the nearest record) until AVE-2026-00062 was rejected (discussion 234), so it is noted and not recorded as a mapping."
+    },
+    {
+      "ave_id": "AVE-2026-00049",
+      "reason": "Listed as an AVE-side gap until it was rejected (discussion 234), so it is no longer a gap. The earlier reasoning: Host header injection on agent-initiated requests. No rule inspects Host, X-Forwarded-Host or Forwarded headers."
+    },
+    {
+      "previous_category": "taint_tracking",
+      "ave_id": "AVE-2026-00049",
+      "reason": "AVE-2026-00049 is rejected (discussion 234). Recorded when the old link was dropped: No rule inspects HTTP Host headers; the old link rested on a 'textbook taint-tracking target' argument, not on a SkillSpector rule."
+    },
+    {
+      "previous_category": "supply_chain",
+      "ave_id": "AVE-2026-00049",
+      "reason": "AVE-2026-00049 is rejected (discussion 234). Recorded when the old link was dropped: No rule inspects HTTP Host headers; the old link was by analogy with the 'supply chain' attack_class label, not by mechanism."
     }
   ],
   "dropped_from_previous_revision": [
@@ -1861,11 +1878,6 @@
       "previous_category": "supply_chain",
       "ave_id": "AVE-2026-00034",
       "reason": "No Supply Chain rule covers dynamic third-party skill import. It appears only through the YARA rule agent_skill_remote_bootstrap_execution (YR1)."
-    },
-    {
-      "previous_category": "supply_chain",
-      "ave_id": "AVE-2026-00049",
-      "reason": "No rule inspects HTTP Host headers; the old link was by analogy with the 'supply chain' attack_class label, not by mechanism."
     },
     {
       "previous_category": "supply_chain",
@@ -1923,11 +1935,6 @@
       "reason": "No taint rule models encoding into tool output."
     },
     {
-      "previous_category": "taint_tracking",
-      "ave_id": "AVE-2026-00049",
-      "reason": "No rule inspects HTTP Host headers; the old link rested on a 'textbook taint-tracking target' argument, not on a SkillSpector rule."
-    },
-    {
       "previous_category": "mcp_least_privilege",
       "ave_id": "AVE-2026-00002",
       "reason": "LP1 to LP4 compare permissions with code capabilities; none reads description text for directives."
@@ -1941,23 +1948,23 @@
   "coverage": {
     "skillspector_rules_total": 78,
     "skillspector_categories": 18,
-    "skillspector_rules_mapped": 56,
-    "skillspector_rules_no_fit": 22,
+    "skillspector_rules_mapped": 55,
+    "skillspector_rules_no_fit": 23,
     "skillspector_categories_with_a_mapped_rule": 17,
     "rules_outside_category_map": 37,
-    "rules_outside_category_map_mapped": 22,
-    "rules_outside_category_map_no_fit": 15,
-    "relationship_equivalent": 13,
+    "rules_outside_category_map_mapped": 20,
+    "rules_outside_category_map_no_fit": 17,
+    "relationship_equivalent": 11,
     "relationship_narrower": 2,
     "relationship_broader": 0,
-    "relationship_related": 63,
-    "relationship_no_fit": 37,
+    "relationship_related": 62,
+    "relationship_no_fit": 40,
     "llm_dependent_rules": 12,
-    "ave_records_total": 85,
-    "ave_static_records": 57,
-    "ave_static_records_referenced": 33,
-    "ave_static_records_not_referenced": 24,
-    "ave_runtime_records_out_of_scope": 28,
+    "ave_records_total": 82,
+    "ave_static_records": 55,
+    "ave_static_records_referenced": 32,
+    "ave_static_records_not_referenced": 23,
+    "ave_runtime_records_out_of_scope": 27,
     "not_claimed": "No claim that SkillSpector emits AVE ids, that either project endorses the mapping, or that a hit on a related rule is an instance of the AVE class. Detection quality (precision, recall) was not measured; only what each rule is designed to match was read. Rules were read at the pinned tag and will drift as SkillSpector changes."
   }
 }

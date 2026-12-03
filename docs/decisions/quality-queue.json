@@ -868,13 +868,14 @@
     "audit_decision": "JUSTIFY",
     "audit_label": "GENERIC-VULNERABILITY",
     "has_taxonomy_fields": false,
-    "d7_decision": "DEFER",
+    "d7_decision": "REJECT",
     "actions": [
-      "defer_decision",
-      "verify_framework_mappings"
+      "reject"
     ],
     "later_actions": [],
-    "needs_maintainer_approval": [],
+    "needs_maintainer_approval": [
+      "reject"
+    ],
     "batch": 9
   },
   {
@@ -945,13 +946,14 @@
     "audit_decision": "JUSTIFY",
     "audit_label": "GENERIC-VULNERABILITY",
     "has_taxonomy_fields": false,
-    "d7_decision": "DEFER",
+    "d7_decision": "REJECT",
     "actions": [
-      "defer_decision",
-      "verify_framework_mappings"
+      "reject"
     ],
     "later_actions": [],
-    "needs_maintainer_approval": [],
+    "needs_maintainer_approval": [
+      "reject"
+    ],
     "batch": 9
   },
   {
@@ -1070,14 +1072,14 @@
     "audit_decision": "JUSTIFY-OR-MERGE",
     "audit_label": "GENERIC-VULNERABILITY",
     "has_taxonomy_fields": false,
-    "d7_decision": "DEFER",
+    "d7_decision": "REJECT",
     "actions": [
-      "defer_decision",
-      "find_primary_source",
-      "verify_framework_mappings"
+      "reject"
     ],
     "later_actions": [],
-    "needs_maintainer_approval": [],
+    "needs_maintainer_approval": [
+      "reject"
+    ],
     "batch": 9
   },
   {
