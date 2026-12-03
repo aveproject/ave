@@ -224,7 +224,7 @@ two published AVE records, corrected the underlying process
 documentation, not just the two records, credited in
 [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
-89 records (85 active, 4 rejected). 8 scanner crosswalks, 1 by its tool's
+89 records (82 active, 7 rejected). 8 scanner crosswalks, 1 by its tool's
 author and 7 by AVE's maintainer. See
 [crosswalks/](crosswalks/) for the full mappings, and
 [docs/writeups/](docs/writeups/) for full technical write-ups on
