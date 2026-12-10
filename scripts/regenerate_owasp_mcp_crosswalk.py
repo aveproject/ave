@@ -12,7 +12,9 @@
 #       columns -- is the fix that keeps it from going stale again.
 # How:  parse each data row of the table, load records/<AVE ID>.json, and
 #       rewrite only the AIVSS and Severity cells from aivss.aivss_score /
-#       aivss.aivss_severity. Titles and the Primary/Secondary mapping
+#       aivss.aivss_severity, then recount the rows by severity and rewrite
+#       the Count cells of the file's Coverage by severity table to match,
+#       so the file cannot disagree with itself. Titles and the Primary/Secondary mapping
 #       columns are left exactly as they are: whether those columns should
 #       also be regenerated from the records' owasp_mcp field is a separate
 #       question, open in Discussion #453. Scores are formatted the way the
@@ -35,10 +37,14 @@ def expected_cells(ave_id):
     return "%g" % aivss["aivss_score"], aivss["aivss_severity"].upper()
 
 
+SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
+
+
 def main():
     check = "--check" in sys.argv
     lines = TABLE.read_text().splitlines()
     changed = 0
+    counts = {name: 0 for name in SEVERITIES}
     out = []
     for line in lines:
         stripped = line.strip()
@@ -48,9 +54,23 @@ def main():
             if cells[2] != score or cells[3] != severity:
                 changed += 1
                 cells[2], cells[3] = score, severity
+            counts[severity] += 1
             out.append("| " + " | ".join(cells) + " |")
         else:
             out.append(line)
+    # Second pass: the Coverage by severity rows are the only rows whose
+    # first cell is a severity name; rewrite their Count cells from the
+    # rows counted above.
+    for i, line in enumerate(out):
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            cells = [c.strip() for c in stripped.strip("|").split("|")]
+            if len(cells) == 3 and cells[0] in SEVERITIES:
+                want = str(counts[cells[0]])
+                if cells[2] != want:
+                    changed += 1
+                    cells[2] = want
+                    out[i] = "| " + " | ".join(cells) + " |"
     if check:
         if changed:
             print(f"{changed} row(s) differ from the records")
