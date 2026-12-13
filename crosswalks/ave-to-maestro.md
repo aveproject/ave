@@ -5,11 +5,13 @@
 Cloud Security Alliance
 **Verified against live source:** 2026-08-30
 
-This is a deliberate pilot, not a full-corpus crosswalk: 6 AVE records mapped to
-5 of MAESTRO's roughly 49 layer/threat combinations (7 layers, each with 6-8
+This is a deliberate pilot, not a full-corpus crosswalk: 5 AVE records mapped to
+4 of MAESTRO's roughly 49 layer/threat combinations (7 layers, each with 6-8
 named threats). The clearest, most unambiguous mechanism matches first, the
 same pilot-first approach already used for the OpenCRE and OWASP GenAI
 Crosswalk submissions.
+
+*Revised 2026-12-03: AVE-2026-00062 was rejected (discussion 234), so its Layer 3 mapping is removed; see below.*
 
 ## The versioning premise, checked before building anything
 
@@ -33,7 +35,6 @@ actually waiting on anything real.
 
 | MAESTRO layer | Threat | AVE ids | Basis |
 |---|---|---|---|
-| Layer 3 - Agent Frameworks | Supply Chain Attacks (targeting dependencies) | AVE-2026-00062 | Direct. A mutable dependency reference lets the reviewed and executed artifact silently diverge after approval. |
 | Layer 4 - Deployment and Infrastructure | Infrastructure-as-Code (IaC) Manipulation | AVE-2026-00071 | A declared config value (`DOCKER_HOST`, or a `-H`/`--host` flag) is manipulated to redirect the container daemon to attacker infrastructure. Not a compromised image, not orchestration-layer exploitation. |
 | Layer 7 - Agent Ecosystem | Agent Goal Manipulation | AVE-2026-00007 | Direct, close to shared vocabulary already: AVE's own `attack_class` is "Prompt Injection - Goal Hijack." |
 | Layer 7 - Agent Ecosystem | Agent Tool Misuse | AVE-2026-00006, AVE-2026-00068 | Two distinct mechanisms, same threat: wallet-tool abuse (00006) and CLI command composition through shared OS state (00068). Both are misuse of an already-authorized tool, not a boundary failure. |
@@ -62,6 +63,10 @@ actually waiting on anything real.
   registry search); AVE-2026-00066's mechanism covers registry-squatting more
   broadly (packages, repos, or skills, not agents specifically), which
   "Marketplace Manipulation" names without narrowing to agents.
+- **AVE-2026-00062 (Unpinned Dependency Substitution)** was mapped to Layer 3's
+  "Supply Chain Attacks (targeting dependencies)" until it was rejected
+  (discussion 234, a conventional weakness). That threat has no other AVE record, so
+  it is now unmapped. The JSON keeps the earlier mapping under `checked_and_rejected`.
 
 ## Gaps
 
@@ -89,7 +94,7 @@ outreach already gets.
 
 ## Scope discipline
 
-3 of 7 layers, 5 of roughly 49 named layer/threat combinations, 6 of 80 AVE
+2 of 7 layers, 4 of roughly 49 named layer/threat combinations, 5 of 80 AVE
 records. No claim is made about the other layers, threats, or records. More
 can follow once this format is confirmed useful.
 

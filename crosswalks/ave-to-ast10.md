@@ -30,6 +30,7 @@ layers, and indicators of compromise underneath each principle.
 > 19 to 17. The source line stays at v1.1.0, 56 records: that is the tree this crosswalk was
 > mapped against, where both records were active. 54 of the 56 are active now (37 referenced,
 > 17 not). Records added after v1.1.0 are not mapped here.
+> - 2026-12-03: AVE-2026-00049 and AVE-2026-00054 were rejected (discussion 234). They are removed from AST01, AST06 and the gaps table, and each keeps a short rejected-record note below. The JSON keeps them under `checked_and_rejected`. The referenced count falls from 37 to 35 and the unmapped count stays 17; 52 of the 56 records in the v1.1.0 tree are active now.
 
 ---
 
@@ -37,12 +38,12 @@ layers, and indicators of compromise underneath each principle.
 
 | AST | Title | Severity | AVE record count | AVE ids |
 |---|---|---|---|---|
-| AST01 | Malicious Skills | Critical | 10 | AVE-2026-00004, AVE-2026-00005, AVE-2026-00006, AVE-2026-00007, AVE-2026-00008, AVE-2026-00009, AVE-2026-00010, AVE-2026-00032, AVE-2026-00047, AVE-2026-00049 |
+| AST01 | Malicious Skills | Critical | 9 | AVE-2026-00004, AVE-2026-00005, AVE-2026-00006, AVE-2026-00007, AVE-2026-00008, AVE-2026-00009, AVE-2026-00010, AVE-2026-00032, AVE-2026-00047 |
 | AST02 | Supply Chain Compromise | Critical | 5 | AVE-2026-00001, AVE-2026-00017, AVE-2026-00024, AVE-2026-00034, AVE-2026-00055 |
 | AST03 | Over-Privileged Skills | High | 9 | AVE-2026-00012, AVE-2026-00016, AVE-2026-00020, AVE-2026-00021, AVE-2026-00022, AVE-2026-00038, AVE-2026-00044, AVE-2026-00045, AVE-2026-00048 |
 | AST04 | Insecure Metadata | High | 4 | AVE-2026-00002, AVE-2026-00029, AVE-2026-00041, AVE-2026-00051 |
 | AST05 | Unsafe Deserialization | High | 2 | AVE-2026-00033, AVE-2026-00042 |
-| AST06 | Weak Isolation | High | 4 | AVE-2026-00036, AVE-2026-00046, AVE-2026-00050, AVE-2026-00054 |
+| AST06 | Weak Isolation | High | 3 | AVE-2026-00036, AVE-2026-00046, AVE-2026-00050 |
 | AST07 | Update Drift | Medium | 1 | AVE-2026-00001 |
 | AST08 | Poor Scanning | Medium | 0 | — (not an AVE behavioral class) |
 | AST09 | No Governance | Medium | 3 | AVE-2026-00019, AVE-2026-00027, AVE-2026-00031 |
@@ -52,16 +53,9 @@ layers, and indicators of compromise underneath each principle.
 
 ## The 3 new records — where they landed and why
 
-### AVE-2026-00049 — HTTP Host Header Injection (BadHost) → AST01
+### AVE-2026-00049 (HTTP Host Header Injection, BadHost): rejected
 
-A component manipulates outbound request headers (Host, X-Forwarded-Host, X-Original-URL)
-to redirect agent-initiated traffic — and any credentials it carries — to an attacker server.
-This is not a metadata-declaration problem; it is code behavior tampering with request
-construction. AST01's framing — "skills that look legitimate but hide credential
-stealers" — is the closer fit than AST04's metadata-validation framing, since the
-vulnerable surface is the request itself, not a declared field. Secondary relevance to
-AST06 (Weak Isolation): nothing constrains a component's ability to construct arbitrary
-outbound headers.
+AVE-2026-00049 was placed under AST01 until it was rejected (discussion 234). It is a conventional request-construction weakness, so it is no longer mapped to AST01 or AST06 and is not a gap in AST10. The JSON keeps the earlier placement under `checked_and_rejected`.
 
 ### AVE-2026-00050 — Parasitic Toolchain → AST06
 
@@ -85,16 +79,11 @@ new records.
 
 ## The 5 new records (2026-07-10 batch) — where they landed and why
 
-Two map cleanly. One does not (AVE-2026-00056), and is recorded as a gap rather than forced. The other two, AVE-2026-00052 and AVE-2026-00053, were rejected in AVE v1.3.0 and are not discussed here.
+One maps cleanly (AVE-2026-00055). One does not (AVE-2026-00056), and is recorded as a gap rather than forced. The other three were rejected: AVE-2026-00052 and AVE-2026-00053 in AVE v1.3.0, which are not discussed here, and AVE-2026-00054 (discussion 234), which has a short note below.
 
-### AVE-2026-00054 — Code-Execution Sandbox Escape → AST06
+### AVE-2026-00054 (Code-Execution Sandbox Escape): rejected
 
-AST06's description ("Skills run in the agent's full security context — with no sandbox")
-assumes no isolation boundary exists at all. AVE-2026-00054 is different in premise — a
-sandbox exists and is *supposed* to constrain the code — but a JavaScript prototype-chain
-traversal payload breaks that boundary, producing the identical outcome AST06 describes:
-full-system compromise, no effective isolation. Same reasoning already applied to
-AVE-2026-00046 and AVE-2026-00050.
+AVE-2026-00054 was placed under AST06 until it was rejected (discussion 234). It is a conventional sandbox implementation flaw, so it is no longer mapped to AST06. The JSON keeps the earlier placement under `checked_and_rejected`.
 
 ### AVE-2026-00055 — MCP STDIO Launch Configuration Injection → AST02
 
@@ -140,7 +129,7 @@ records — a narrow, exact-fit category rather than a catch-all.
 | MCP server-card injection | AVE-2026-00041 | AST04 covers metadata mismatch generally; AVE-2026-00041 isolates the specific case of injection via the .well-known/mcp.json server-card, which fires before any tool call and is invisible to runtime monitoring. |
 | Cross-App-Access escalation | AVE-2026-00045 | AST03 covers over-privileged access generally; AVE-2026-00045 isolates the MCP-2026 multi-server-session confused-deputy pattern specifically, a protocol-level capability AST03 predates. |
 | Tool hook hijacking | AVE-2026-00046 | AST06 covers weak isolation generally; AVE-2026-00046 isolates interception/redirection of tool execution via a registered hook. This is AVE's only CRITICAL-severity record. |
-| HTTP Host header injection (BadHost) | AVE-2026-00049 | No AST category specifically names header-level request tampering as a distinct mechanism. AST01's general 'hidden capability' framing covers it but doesn't name the transport-layer vector. |
+| HTTP Host header injection (BadHost) | AVE-2026-00049 | Rejected (discussion 234), so no longer a gap in AST10. The earlier reasoning is kept under `checked_and_rejected` in the JSON. |
 | Parasitic toolchain / silent tool registration | AVE-2026-00050 | AST06 covers the general isolation failure; AVE-2026-00050 isolates the specific mechanism of runtime tool registration outside the declared manifest, distinct from AVE-2026-00046's external-callback hijacking. |
 | OAuth discovery rebinding | AVE-2026-00051 | AST04 covers metadata validation generally; AVE-2026-00051 isolates the specific RFC 8414 / OIDC discovery document poisoning pattern, which is protocol-specific and not named in AST04's description. |
 | Zero-click rendered-content exfiltration | AVE-2026-00056 | No AST10 category addresses data exfiltration specifically. Traces to CVE-2025-32711 (EchoLeak), the first documented real-world zero-click prompt injection exploit in a production system. |
@@ -162,10 +151,10 @@ records — a narrow, exact-fit category rather than a catch-all.
 | | |
 |---|---|
 | AST categories with an AVE mapping | 8 of 10 |
-| AVE records referenced | 37 of 54 |
+| AVE records referenced | 35 of 52 |
 | AVE records unmapped to AST10 | 17 |
 
-The 17 unmapped AVE records are mostly data-exfiltration, information-disclosure, and standalone prompt-injection classes (PII theft, covert channels, credential theft via instruction, system prompt leak, vision injection, MCP App UI injection, rendered-content auto-fetch exfiltration). AVE-2026-00052 and AVE-2026-00053, which were counted here before, were rejected in AVE v1.3.0 (discussion 234) and are no longer listed. The 54 records are the 56 of the v1.1.0 tree without those two.
+The 17 unmapped AVE records are mostly data-exfiltration, information-disclosure, and standalone prompt-injection classes (PII theft, covert channels, credential theft via instruction, system prompt leak, vision injection, MCP App UI injection, rendered-content auto-fetch exfiltration). AVE-2026-00052 and AVE-2026-00053, which were counted here before, were rejected in AVE v1.3.0 (discussion 234) and are no longer listed. AVE-2026-00049 and AVE-2026-00054, which were counted as referenced before, were rejected (discussion 234) and are no longer counted. The 52 records are the 56 of the v1.1.0 tree without those four.
 
 ---
 
