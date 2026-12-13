@@ -21,6 +21,12 @@ dev = [
     "rfc3986-validator>=0.1.1",
     # Registers the "date-time" format checker used by AVE record metadata.
     "rfc3339-validator>=0.1.4",
+    # The scan digest test vectors (tests/fixtures/scan_digest/) were made with this exact
+    # version, and tests/test_scan_digest_vectors.py recomputes every canonical form with it.
+    # It is pinned with == so that another release of the RFC 8785 implementation cannot
+    # change what the vectors are checked against. Without it the recomputation is skipped
+    # and CI would not run it.
+    "rfc8785==0.1.4",
 ]
 
 # Not a Python library -- nothing here imports "bawbel_ave" as a package.

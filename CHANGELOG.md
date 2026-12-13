@@ -16,6 +16,17 @@ Format: [Semantic Versioning](https://semver.org). Schema versions and record se
   so it cannot block their refresh. After v1.3.0, four rejected records stayed listed as gaps in three crosswalks with
   nothing to say so.
 
+### Specs
+- **Per-tool scan digests and an access context in the SARIF convention** (#482). A scan can now record one digest for each
+  tool object and an envelope for the whole list (the digest of the sorted `[tool name, tool digest]` pairs, which a reader can
+  recompute from the per-tool digests), and a `server-instructions` digest of the server's `instructions` string, kept outside the envelope, so a finding names the tools it touched and a change to another
+  tool does not invalidate it; an `ave_access_context` says which access a list was read under; `sha3-256` may stand beside
+  `sha-256`; and the consumer rule has four outcomes. All of it is optional, no existing property or checker code changes
+  meaning, and the convention stays v1.2. `scripts/ave_conformance.py` checks it when present, including that an envelope
+  matches the tool artifacts listed with it, and `tests/fixtures/scan_digest/` holds test vectors that two independent
+  RFC 8785 implementations produced byte for byte; the dev extras pin `rfc8785` so CI recomputes them.
+  Thanks to _Dopaminefiends_ on Reddit for the pinned-artifact framing and review.
+
 ### Scoring
 - **AIVSS 1.0 evaluated, not adopted** (#486): schema 2.0.0 stays on AIVSS v0.8, with an `aivss` object that selects its shape from `spec_version`. The evaluation and the reasons to revisit are in `docs/specs/aivss-v0.8-conformance.md` and `docs/audits/aivss-v1.0-band-movement.md`.
 - **Threat maturity check** (#498), `docs/audits/threat-maturity-2026-11.md`. Of the 85 active records, the stored
