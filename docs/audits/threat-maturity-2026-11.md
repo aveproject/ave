@@ -1,12 +1,12 @@
 # Threat maturity check, November 2026
 
-Report only. No record, schema file, validator or `dist/` file changed. Dated 2026-11-26. Records read at commit d41462f. Three of the 85 records are proposed for rejection in #234; the counts below are on the current 85.
+Report only. No record, schema file, validator or `dist/` file changed. Dated 2026-11-26. Records read at commit d41462f, the 1.3.0 records, before schema 2.0.0 merged (#401, 2026-12-02); all figures are as read at that commit unless this file says otherwise. Three of the 85 records were rejected in #503 (2026-12-03); the counts are on the 85 as read at d41462f.
 
 ## What this is
 
 For each of the 85 active records, this checks whether the threat maturity tier stored in the record is the tier its cited sources support under section 7 of [the conformance statement](../specs/aivss-v0.8-conformance.md). It was promised in the reply of 2026-11-25 in [discussion 453](https://github.com/aveproject/ave/discussions/453#discussioncomment-19905400).
 
-The stored value is mapped by definition, as the plan in #399 does: 1.0 is Attacked, 0.9 is Proof of Concept, 0.75 is Unreported. Section 7 of the statement says that mapping is wrong for 1.0 in general, and this check measures by how much.
+The stored value is mapped by definition, as the plan in #399 does: 1.0 is Attacked, 0.9 is Proof of Concept, 0.75 is Unreported. Section 7 of the statement says that mapping is wrong for 1.0 in general, and this check measures by how much. These are the 1.3.0 values; the merged 2.0.0 records store 1, 0.97 and 0.5 for the same three tiers, and #401 changed no record's tier.
 
 ## Rubric
 
@@ -48,10 +48,11 @@ The AIVSS v0.8 band of each record was recomputed with the supported tier instea
 - On vector bases, which are the input the conformance statement specifies (section 4): 1 of the 84 records with a valid vector change band because of the tier alone, 00022 (down).
 - Switching from the stored base to the vector base, with the tier held at the supported one, changes the band of 20 of the 84 records with a valid vector: 18 up (00013, 00014, 00015, 00017, 00024, 00035, 00040, 00056, 00057, 00062, 00067, 00068, 00069, 00071, 00072, 00073, 00075, 00077) and 2 down (00022, 00058). AVE-2026-00066 has no valid CVSS 4.0 vector.
 - For reference, on the stored base values: 11 of the 85 records change band because of the tier alone, 6 down (00003, 00013, 00024, 00040, 00071, 00072) and 5 up (00018, 00019, 00027, 00031, 00037). The strict and the lenient reading give the same 11.
+- On develop 215a43f, which holds the merged 2.0.0 values, the stored-base figure is 10 of the 85 records (6 down, 4 up) and the base switch alone changes the band of 18 of the 84 (17 up, 1 down); the tier alone on vector bases is still 1 of 84 (00022, down). The factors were reassessed in #401, which is why the stored-base figure moved from 11 to 10.
 
 ### Related finding: stored cvss_base
 
-For all 19 mcp_server records (16 active, 3 rejected) the stored `aivss.cvss_base` differs from the score of the record's own CVSS 4.0 vector. None is equal within 0.05; the vector score is higher for 18 and lower for 1, by up to 1.5. This is the mismatch reported in [the CVSS input reconciliation](cvss-input-reconciliation.md), which found 3 of 88 valid vectors equal to their stored base.
+For all 19 mcp_server records (16 active, 3 rejected) the stored `aivss.cvss_base` differs from the score of the record's own CVSS 4.0 vector. None is equal within 0.05; the vector score is higher for 18 and lower for 1, by up to 1.5. This is the mismatch reported in [the CVSS input reconciliation](cvss-input-reconciliation.md), which found 3 of 88 valid vectors equal to their stored base. In the merged 2.0.0 records `aivss.cvss_base` is still the stored value, and the conformance statement still specifies the vector score as the input, so this mismatch remains open.
 
 ## Per-record grades
 
@@ -107,16 +108,16 @@ Stored tier is mapped from the stored thm value. Result is for the strict readin
 | AVE-2026-00046 | 1.0 | Attacked | Unreported | Unreported | overstated | taxonomy only; the record's writeup says in the wild but cites no incident (pilot check) |
 | AVE-2026-00047 | 1.0 | Attacked | Unreported | Unreported | overstated | Meli 2019 (NDSS): a prevalence measurement of secret leakage; no exploit, reproduction or attacker use (page read 2026-11-26); corrected from P after the re-grade |
 | AVE-2026-00048 | 0.9 | Proof of Concept | Proof of Concept | Unreported | overstated | Cohen 2024 worm, parent mechanism only |
-| AVE-2026-00049 (proposed for rejection) | 1.0 | Attacked | Proof of Concept | Proof of Concept | overstated | PortSwigger Web Security Academy walkthrough of Host header attacks |
+| AVE-2026-00049 (rejected in #503) | 1.0 | Attacked | Proof of Concept | Proof of Concept | overstated | PortSwigger Web Security Academy walkthrough of Host header attacks |
 | AVE-2026-00050 | 0.9 | Proof of Concept | Unreported | Unreported | overstated | taxonomy only |
 | AVE-2026-00051 | 0.9 | Proof of Concept | Unreported | Unreported | overstated | RFC 8414 and RFC 7636 classify |
-| AVE-2026-00054 (proposed for rejection) | 1.0 | Attacked | Proof of Concept | Proof of Concept | overstated | CVE-2026-5752 and CERT/CC VU#414811 disclose and describe the escape; no exploitation stated |
+| AVE-2026-00054 (rejected in #503) | 1.0 | Attacked | Proof of Concept | Proof of Concept | overstated | CVE-2026-5752 and CERT/CC VU#414811 disclose and describe the escape; no exploitation stated |
 | AVE-2026-00055 | 1.0 | Attacked | Proof of Concept | Proof of Concept | overstated | CVE-2026-30615, OX Security and CSA research demonstrate; no exploitation outside research stated |
 | AVE-2026-00056 | 1.0 | Attacked | Proof of Concept | Proof of Concept | overstated | EchoLeak paper and CVE-2025-32711 demonstrate zero-click injection in a production system; a researcher demonstration |
 | AVE-2026-00057 | 1 | Attacked | Unreported | Unreported | overstated | Cisco skill-scanner page lists a threat category; it classifies |
 | AVE-2026-00058 | 0.75 | Unreported | Unreported | Unreported | supported | CWE-451 classifies; Cisco page lists a category (pilot check) |
 | AVE-2026-00059 | 1 | Attacked | Proof of Concept | Proof of Concept | overstated | ShareLock research demonstrates across models and two MCP clients |
-| AVE-2026-00062 (proposed for rejection) | 1 | Attacked | Unreported | Unreported | overstated | CWE-1357 only |
+| AVE-2026-00062 (rejected in #503) | 1 | Attacked | Unreported | Unreported | overstated | CWE-1357 only |
 | AVE-2026-00063 | 1 | Attacked | Proof of Concept | Proof of Concept | overstated | advisory for CVE-2026-33068 describes the exploit (pilot check) |
 | AVE-2026-00064 | 1 | Attacked | Proof of Concept | Proof of Concept | overstated | two advisories and Check Point Research demonstrate |
 | AVE-2026-00065 | 1 | Attacked | Proof of Concept | Proof of Concept | overstated | Keysight research defines and demonstrates agent card poisoning; Palo Alto guidance classifies |
