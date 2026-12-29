@@ -155,6 +155,8 @@ Filter on `status`: a record that is `deprecated`, `merged` or `rejected` stays 
 must treat anything other than `active` as not active. The `latest` file changes with every change to
 `records/`; for anything that must be reproducible, pin a [catalog release](#releases-and-pinning) instead.
 
+**Preview:** until 2.0.0 is released, the `latest` file and the API without `?release=` serve schema 2.0.0 records, which can still change. The newest release, v1.3.0, uses schema 1.3.0.
+
 ---
 
 ## The API
