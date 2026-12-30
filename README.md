@@ -12,7 +12,7 @@ MCP server, system prompt, or agent plugin can be weaponized — scored consiste
 mapped to the frameworks security teams already report against.
 
 [![Records](https://img.shields.io/badge/records-89-0f6e56?style=flat-square)](records/)
-[![Schema](https://img.shields.io/badge/schema-v2.0.0-0a3024?style=flat-square)](schema/ave-record-2.0.0.schema.json)
+[![Schema](https://img.shields.io/badge/schema-v2.0.0%20preview-0a3024?style=flat-square)](schema/ave-record-2.0.0.schema.json)
 [![AIVSS](https://img.shields.io/badge/AIVSS-v0.8-d4a017?style=flat-square)](https://aivss.owasp.org)
 [![OWASP MCP](https://img.shields.io/badge/OWASP-MCP%20Top%2010-0a3024?style=flat-square)](https://owasp.org)
 [![MITRE ATLAS](https://img.shields.io/badge/MITRE-ATLAS-4a3f9e?style=flat-square)](https://atlas.mitre.org)
@@ -239,7 +239,7 @@ individual records.
 | | |
 |---|---|
 | Total records | 89 |
-| Schema version | 2.0.0 |
+| Schema version | 2.0.0 (preview, not yet released) |
 | AIVSS spec | v0.8 |
 | CRITICAL (>= 9.0) | 40 |
 | HIGH (7.0-8.9) | 41 |
