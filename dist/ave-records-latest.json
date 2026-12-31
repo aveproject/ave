@@ -3656,7 +3656,7 @@
     "researcher": "OX Security",
     "researcher_url": "https://www.ox.security",
     "published": "2026-07-10T00:00:00Z",
-    "last_updated": "2026-10-31T00:00:00Z",
+    "last_updated": "2026-12-28T00:00:00Z",
     "references": [
       {
         "tag": "OX Security",
@@ -3675,8 +3675,8 @@
       },
       {
         "tag": "MITRE ATLAS",
-        "text": "AML.T0104: Publish Poisoned AI Agent Tool",
-        "url": "https://atlas.mitre.org/techniques/AML.T0104"
+        "text": "AML.T0115.002: Publish Poisoned AI Artifacts: AI Agent Tools",
+        "url": "https://atlas.mitre.org/techniques/AML.T0115.002"
       },
       {
         "tag": "AVE Registry",
@@ -3693,7 +3693,7 @@
       "ASI05"
     ],
     "mitre_atlas": [
-      "AML.T0104"
+      "AML.T0115.002"
     ],
     "aivss": {
       "cvss_base": 9.5,
@@ -3740,8 +3740,10 @@
         "read_date": "2026-08-23"
       },
       "mitre_atlas": {
-        "pin_status": "unknown",
-        "read_date": "2026-10-15"
+        "version": "2026.12",
+        "commit": "779ecb9dfec0bf7f1642e64d6e68196a326c69c8",
+        "source_url": "https://raw.githubusercontent.com/mitre-atlas/atlas-data/779ecb9dfec0bf7f1642e64d6e68196a326c69c8/dist/v6/ATLAS-2026.12.yaml",
+        "read_date": "2026-12-28"
       }
     },
     "revisions": [
