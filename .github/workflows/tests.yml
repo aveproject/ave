@@ -73,6 +73,9 @@ jobs:
       - name: framework_sources present for every mapped framework (hard failure)
         run: python scripts/check_framework_sources.py --strict
 
+      - name: ATLAS IDs present in the pinned ATLAS release (hard failure)
+        run: python scripts/check_atlas_ids.py
+
       - name: docs/terms.md matches the live schema (hard failure)
         run: python scripts/check_terms_sync.py
 

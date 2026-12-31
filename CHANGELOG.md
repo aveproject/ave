@@ -9,6 +9,11 @@ Format: [Semantic Versioning](https://semver.org). Schema versions and record se
 ## [Unreleased]
 
 ### Checks
+- **A record no longer cites a retired ATLAS ID unnoticed** (#510). `scripts/check_atlas_ids.py` fails when a record's
+  `mitre_atlas` or a `references` entry cites an ATLAS ID that is not in the pinned release,
+  `references/mitre-atlas-ids.json` (ATLAS 2026.12, atlas-data `779ecb9`). `--refresh` rebuilds the pin from a newer
+  `dist/v6/ATLAS-YYYY.MM.yaml`. AVE-2026-00055 cited `AML.T0104`, renumbered to `AML.T0115.002` in ATLAS 2026.07, and
+  now cites the current ID.
 - **A crosswalk no longer points at a rejected record unnoticed.** `scripts/validate_crosswalks.py` fails when a
   crosswalk names a `rejected` record in an `ave_id`, `primary_ave_id` or `ave_ids` field, ids inside a
   comma-separated value included. A `checked_and_rejected` section is exempt, and prose is not read. A crosswalk
