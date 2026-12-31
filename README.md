@@ -749,9 +749,9 @@ tests/fixtures/AVE-2026-NNNNN_negative.md   # a conforming implementation MUST N
 ```
 
 Detection rules (YARA, Semgrep, patterns) are implementation artifacts and live
-in the tool that implements them, such as
-[bawbel/scanner](https://github.com/bawbel/scanner). A coordinated PR there is
-encouraged, but this repo's PR does not wait for it. See
+in the tool that implements them. Any tool may implement a record, and
+[bawbel/scanner](https://github.com/bawbel/scanner) is one example. A rule in
+any tool is optional, and this repo's PR does not wait for it. See
 [CONTRIBUTING.md](CONTRIBUTING.md), Step 4.
 
 ### Step 4 — PR format
@@ -763,7 +763,7 @@ The PR description must include:
 - AARF scores with a one-line rationale for each non-zero factor
 - At least one `indicators_of_compromise` entry a defender can actually search for
 - Link to the primary source
-- A link to the coordinated PR in the implementing tool's repo, if one exists
+- Optional: a link to a detection rule PR in a tool that implements AVE, if one exists
 
 ---
 

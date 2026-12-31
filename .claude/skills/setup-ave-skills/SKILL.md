@@ -19,5 +19,6 @@ npx skills@latest add mattpocock/skills/handoff
 ## Key context
 
 This repo is a STANDARD, not software. The unit of work is an AVE record
-plus its detection rule plus its positive/negative fixtures.
+plus its positive/negative fixtures. A detection rule in a tool that
+implements AVE is optional.
 confidence is NEVER in a record — records declare confidence_baseline.

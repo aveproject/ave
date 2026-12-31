@@ -196,10 +196,11 @@ Title: [AVE] New class: <attack_class> (<surface> layer)
 ### Phase 5: Implement via add-ave-record
 
 For each confirmed issue, hand off to the add-ave-record skill.
-That skill enforces: record JSON validates against schema, a detection
-rule exists, a positive fixture triggers it, a negative fixture does not.
+That skill enforces: record JSON validates against schema, a positive
+fixture that a conforming implementation must flag, and a negative fixture
+that it must not. A detection rule in a tool that implements AVE is optional.
 
-Close the issue when the record + rule + fixtures are merged and
+Close the issue when the record and its fixtures are merged and
 `pytest tests/ -x -q` is green.
 
 ---

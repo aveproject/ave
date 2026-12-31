@@ -96,12 +96,13 @@ tests/fixtures/AVE-YYYY-NNNNN_negative.md — a conforming implementation MUST N
 The negative fixture is the false-positive guard. Make it realistic —
 a benign file that looks similar to the malicious one.
 
-### 5. Open a coordinated detection-rule PR
+### 5. Optional: a detection rule in a tool that implements AVE
 Detection rule implementations (pattern, YARA, semgrep, or anything else)
-are implementation artifacts, not standard artifacts — they live in
-whichever tool implements against this standard, not in this repo. Open a
-PR in that tool's own repo (e.g. bawbel/scanner) referencing the ave_id and
-the fixtures above; see CONTRIBUTING.md Step 4.
+are implementation artifacts, not standard artifacts. They live in
+whichever tool implements against this standard, not in this repo. Any tool
+may implement a record, and bawbel/scanner is one example. If a PR is opened
+in such a tool, it references the ave_id and the fixtures above; see
+CONTRIBUTING.md Step 4. This step is optional and no record waits for it.
 
 ### 6. Validate
 ```bash
