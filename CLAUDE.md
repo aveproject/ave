@@ -106,8 +106,9 @@ Use the add-ave-record skill. Every record requires:
 
 Detection rule implementations (pattern, YARA, semgrep, or anything else)
 are implementation artifacts, not standard artifacts. They live in whichever
-tool implements against this standard — open a coordinated PR in that
-tool's own repo (see CONTRIBUTING.md Step 4).
+tool implements against this standard. A rule is optional: a record needs
+nothing from any particular tool, and bawbel/scanner is one example of a tool
+that implements records (see CONTRIBUTING.md Step 4).
 
 Open an issue first to confirm the id. A new ave_id is only for a
 genuinely distinct behavioral class — variants go as sub-case notes

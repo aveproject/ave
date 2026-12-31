@@ -1,7 +1,7 @@
 # to-issues — ave
 
 Break a PRD into issues. For AVE work, each issue is usually one record
-(record + rule + 2 fixtures) — already vertical by nature.
+(record + 2 fixtures), already vertical by nature.
 
 Schema changes are the exception: slice into
 1. schema field addition

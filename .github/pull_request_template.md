@@ -3,7 +3,6 @@
 - [ ] New AVE record submission
 - [ ] Update to existing AVE record
 - [ ] Schema change (v1.0.0)
-- [ ] New detection rule (YARA / Semgrep / pattern)
 - [ ] Crosswalk addition or update
 - [ ] Documentation improvement
 - [ ] Other:
@@ -39,7 +38,8 @@
 - [ ] `references` has at least one citable primary source
 - [ ] `researcher` is set
 - [ ] AARF rationale for each non-zero factor is in the PR description
-- [ ] Coordinated scanner PR in bawbel/scanner is linked (rule + positive and negative fixtures)
+- [ ] Positive and negative fixtures are in `tests/fixtures/`
+- [ ] Optional: a detection rule in a tool that implements AVE is linked (any tool may implement a record, bawbel/scanner is one example)
 - [ ] Responsible disclosure followed if this involves a specific component or publisher
 
 ### For updates to existing records

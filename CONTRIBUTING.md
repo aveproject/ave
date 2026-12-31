@@ -11,7 +11,7 @@ contribution makes AI agents safer for everyone.
 |---|---|
 | New AVE record | Research and document a new agentic behavioral class |
 | Schema improvement | Propose field additions or clarifications |
-| Detection rule | Add a YARA, Semgrep, or pattern rule to bawbel/scanner |
+| Detection rule (optional) | Add a YARA, Semgrep, or pattern rule to any tool that implements AVE, such as bawbel/scanner |
 | AIVSS scoring review | Review or improve AARF scores on existing records |
 | Framework mapping | Add OWASP, NIST, or MITRE ATLAS mappings to existing records |
 | Bug report | An existing record has an error or a broken link |
@@ -213,14 +213,15 @@ The negative fixture is the false-positive guard and deserves real
 effort -- a realistic file that looks similar to the malicious one, not
 an easy case that tests nothing.
 
-**Separately**, once the record and its fixtures are merged here,
+**Optional.** Once the record and its fixtures are merged here,
 detection *rule implementations* (the actual YARA/Semgrep/pattern code
 that uses these fixtures) are implementation artifacts, not standard
-artifacts -- they live in whichever tool implements against this
-standard, e.g. [bawbel/scanner](https://github.com/bawbel/scanner), not
-in this repo. Open a coordinated PR there referencing the `ave_id` and
-the fixtures above; it's a real, encouraged step for getting a class
-actually detected, but it is not what this repo's own PR is gated on.
+artifacts. They live in whichever tool implements against this
+standard, not in this repo. Any tool may implement a record, and
+[bawbel/scanner](https://github.com/bawbel/scanner) is one example. If you
+open a PR in such a tool, reference the `ave_id` and the fixtures above.
+It helps get a class detected, but it is optional, and this repo's own PR
+never waits for it.
 
 ### Step 5 -- Open the record PR
 
@@ -239,8 +240,8 @@ PR description must include:
 - Link to the issue
 - Link to the primary source
 - AARF score table with one-line rationale per non-zero factor
-- Any coordinated scanner-repo PR, if one exists yet (not required to
-  open the record PR itself, see Step 4)
+- Optional: a link to a detection rule PR in any tool that implements AVE,
+  if one exists (see Step 4)
 
 ---
 
