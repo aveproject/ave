@@ -36,10 +36,12 @@ covered in `docs/specs/scaling-and-governance.md`, not restated here.
 
 1. Open an issue before writing JSON
 2. Maintainer confirms the id and whether it is a new class or a variant
-3. PR must include: record JSON, at least one detection rule (pattern/yara/semgrep),
-   positive fixture, negative fixture
-4. All must pass: schema validation, pytest fixtures, check_rule_coverage, check_fixtures
-5. Coordinated PR in bawbel/scanner references the ave PR
+3. PR must include: record JSON, positive fixture, negative fixture
+4. All checks in `.github/workflows/tests.yml` must pass, schema validation and
+   fixture checks included
+5. Optional: a detection rule in a tool that implements AVE, with a link to this
+   repo's PR. Any tool may implement a record, and bawbel/scanner is one example.
+   A record never waits for a rule in any particular tool
 
 See CONTRIBUTING.md for the full contributor-facing process.
 

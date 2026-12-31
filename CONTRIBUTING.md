@@ -11,7 +11,7 @@ contribution makes AI agents safer for everyone.
 |---|---|
 | New AVE record | Research and document a new agentic behavioral class |
 | Schema improvement | Propose field additions or clarifications |
-| Detection rule | Add a YARA, Semgrep, or pattern rule to bawbel/scanner |
+| Detection rule (optional) | Add a YARA, Semgrep, or pattern rule to any tool that implements AVE, such as bawbel/scanner |
 | AIVSS scoring review | Review or improve AARF scores on existing records |
 | Framework mapping | Add OWASP, NIST, or MITRE ATLAS mappings to existing records |
 | Bug report | An existing record has an error or a broken link |
@@ -36,7 +36,7 @@ contribution makes AI agents safer for everyone.
    before writing JSON. The maintainer will confirm the next available id.
 
 4. **Read the schema** at
-   [`schema/ave-record-1.3.0.schema.json`](schema/ave-record-1.3.0.schema.json)
+   [`schema/ave-record-2.0.0.schema.json`](schema/ave-record-2.0.0.schema.json)
    for field definitions, types, and required/optional status. The schema
    reference page is at [aveproject.org/schema.html](https://aveproject.org/schema.html).
 
@@ -128,28 +128,34 @@ Key rules:
 ### AIVSS v0.8 calculation
 
 ```
-AIVSS = ((CVSS_Base + AARS) / 2) x ThM x Mitigation_Factor
+AARS  = (10 - CVSS_Base) x (Factor_Sum / 10) x ThM
+AIVSS = (CVSS_Base + AARS) x Mitigation_Factor
 ```
 
-Score each AARF factor 0.0 (not applicable) to 1.0 (fully applicable):
+`CVSS_Base` is a CVSS v4.0 base score. `Factor_Sum` is the sum of the ten factors below. Round the score half up to
+one decimal. `scripts/validate_records.py` recomputes both `aars` and the score. Score each AARF factor 0 (none),
+0.5 (partial) or 1 (full), for the typical agentic deployment the class acts in; the rubric is in
+`references/aivss-scoring.md`:
 
 | Factor | Score when... |
 |---|---|
-| autonomy | agent acts without human confirmation |
-| tool_use | component grants access to external tools or APIs |
-| multi_agent | attack chains across multiple agents |
-| non_determinism | behavior varies unpredictably across runs |
-| self_modification | component can alter its own instructions at runtime |
-| dynamic_identity | component assumes roles or personas |
+| autonomy | agent acts without human verification |
+| tool_use | component grants access to broad or privileged external tools or APIs |
+| multi_agent | attack chains across or depends on other autonomous agents |
+| non_determinism | behavior varies for identical inputs |
+| self_modification | component can alter its own code, prompts or tool configuration |
+| dynamic_identity | component assumes roles, identities or permissions at runtime |
 | persistent_memory | state is retained across sessions |
-| natural_language_input | instructions are delivered via natural language |
-| data_access | component reads sensitive data (files, env, databases) |
-| external_dependencies | component loads remote code or content |
+| natural_language_input | unstructured natural language drives goals and instructions |
+| context | broad environmental or data context drives the agent's decisions |
+| opacity | the behavior cannot be seen, audited or attributed from logs |
 
 ThM values:
-- `0.75` -- theoretical, no known PoC
-- `0.90` -- PoC exists
-- `1.0` -- exploited in the wild or weaponised
+- `0.5` -- theoretical, no known PoC (Unreported)
+- `0.97` -- PoC exists (Proof-of-Concept)
+- `1.0` -- exploited in the wild or weaponised (Attacked)
+
+Mitigation_Factor is `1.0` (no or weak mitigation), `0.83` (partial) or `0.67` (strong, validated).
 
 Write a one-line rationale for each non-zero AARF factor in the PR
 description. Reviewers will ask for this if it is missing.
@@ -167,6 +173,7 @@ python scripts/check_vulnerability_taxonomy.py --strict --only AVE-2026-NNNNN   
 python scripts/check_mutation_thm_trail.py  # soft-warns on records with mutation_count >= 1 and no ThM-decision trail in aivss.notes
 python scripts/check_mutation_thm_trail.py --strict --only AVE-2026-NNNNN   # if your edit raises mutation_count, aivss.notes must state the ThM decision (raised or unchanged, either way)
 python scripts/check_framework_sources.py --strict --only AVE-2026-NNNNN   # CI enforces this for every record now; run it scoped to yours before pushing, same check either way
+python scripts/check_atlas_ids.py      # hard failure if a record cites an ATLAS ID missing from the pinned release in references/mitre-atlas-ids.json
 python scripts/generate_terms.py      # regenerate docs/terms.md after any schema field or description change
 python scripts/check_terms_sync.py    # hard failure if docs/terms.md disagrees with the live schema -- run before opening a PR
 python3 scripts/build_taxonomy.py --check   # dist/ave-taxonomy-latest.json must match dist/ave-records-latest.json; run python3 scripts/build_taxonomy.py after you change that file
@@ -206,14 +213,15 @@ The negative fixture is the false-positive guard and deserves real
 effort -- a realistic file that looks similar to the malicious one, not
 an easy case that tests nothing.
 
-**Separately**, once the record and its fixtures are merged here,
+**Optional.** Once the record and its fixtures are merged here,
 detection *rule implementations* (the actual YARA/Semgrep/pattern code
 that uses these fixtures) are implementation artifacts, not standard
-artifacts -- they live in whichever tool implements against this
-standard, e.g. [bawbel/scanner](https://github.com/bawbel/scanner), not
-in this repo. Open a coordinated PR there referencing the `ave_id` and
-the fixtures above; it's a real, encouraged step for getting a class
-actually detected, but it is not what this repo's own PR is gated on.
+artifacts. They live in whichever tool implements against this
+standard, not in this repo. Any tool may implement a record, and
+[bawbel/scanner](https://github.com/bawbel/scanner) is one example. If you
+open a PR in such a tool, reference the `ave_id` and the fixtures above.
+It helps get a class detected, but it is optional, and this repo's own PR
+never waits for it.
 
 ### Step 5 -- Open the record PR
 
@@ -232,8 +240,8 @@ PR description must include:
 - Link to the issue
 - Link to the primary source
 - AARF score table with one-line rationale per non-zero factor
-- Any coordinated scanner-repo PR, if one exists yet (not required to
-  open the record PR itself, see Step 4)
+- Optional: a link to a detection rule PR in any tool that implements AVE,
+  if one exists (see Step 4)
 
 ---
 
@@ -254,11 +262,11 @@ compatibility rule in
 A published versioned schema file never changes, not even a description; a
 correction ships in the next version.
 
-Current schema: **v1.3.0**.
-Canonical file: `schema/ave-record-1.3.0.schema.json`.
-(`schema/ave-record-1.0.0.schema.json`, `schema/ave-record-1.1.0.schema.json` and
-`schema/ave-record-1.2.0.schema.json` remain, permanently, as frozen earlier versions;
-`tests/test_frozen_artifacts.py` fails if any of them changes.)
+Current schema: **v2.0.0**.
+Canonical file: `schema/ave-record-2.0.0.schema.json`.
+(`schema/ave-record-1.0.0.schema.json`, `schema/ave-record-1.1.0.schema.json`,
+`schema/ave-record-1.2.0.schema.json` and `schema/ave-record-1.3.0.schema.json` remain, permanently, as
+frozen earlier versions; `tests/test_frozen_artifacts.py` fails if any of them changes.)
 
 **Any change to a field's description, additive or structural, requires
 regenerating `docs/terms.md`**: `python scripts/generate_terms.py`, then
