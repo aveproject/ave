@@ -26,8 +26,13 @@ Format: [Semantic Versioning](https://semver.org). Schema versions and record se
   tool object and an envelope for the whole list (the digest of the sorted `[tool name, tool digest]` pairs, which a reader can
   recompute from the per-tool digests), and a `server-instructions` digest of the server's `instructions` string, kept outside the envelope, so a finding names the tools it touched and a change to another
   tool does not invalidate it; an `ave_access_context` says which access a list was read under; `sha3-256` may stand beside
-  `sha-256`; and the consumer rule has four outcomes. All of it is optional, no existing property or checker code changes
-  meaning, and the convention stays v1.2. `scripts/ave_conformance.py` checks it when present, including that an envelope
+  `sha-256`; and the consumer rule has four outcomes. All of it is optional. The convention becomes v1.3.
+  The checker is stricter in three places, none of which needs a new property: an unresolved artifact index in
+  `relatedLocations` is now an error, as it already was in `locations`; a `sha3-256` value that is not 64 lowercase hex
+  characters is now an error on an artifact that declares a digest; and a `server-instructions` digest declared as
+  `jcs-rfc8785` is now an error. With `--strict` it also warns about a digest for one tool that has no `ave_tool_name`
+  and about an envelope that cannot be recomputed. Each new property is judged only when present.
+  `scripts/ave_conformance.py` checks it when present, including that an envelope
   matches the tool artifacts listed with it, and `tests/fixtures/scan_digest/` holds test vectors that two independent
   RFC 8785 implementations produced byte for byte; the dev extras pin `rfc8785` so CI recomputes them.
   Thanks to _Dopaminefiends_ on Reddit for the pinned-artifact framing and review.
