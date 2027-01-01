@@ -222,14 +222,16 @@ used, so that a finding can be checked later against the same records:
 | The run | catalog | The manifest's `release`, such as `v1.2.0`, or `latest` if you track `dist/ave-records-latest.json` |
 | The run | schema version | The manifest's `schema_version` |
 | The run | records SHA-256 | The manifest's `sha256` |
-| Each finding (optional) | target digest | The SHA-256 of the content you read from a remote server or registry, as 64 lowercase hex characters |
-| Each finding (optional) | digest scope | What was hashed (`tools-list`, `server-card`, or another named document) and how it was prepared (`jcs-rfc8785` or `bytes`) |
+| Each finding (optional) | target digest | The SHA-256 of the content you read from a remote server or registry, as 64 lowercase hex characters; for a tool list, one digest per tool, one for each tool you read, and one for the whole list (the envelope: the digest of the sorted `[name, digest]` pairs), and optionally a SHA3-256 beside the SHA-256; the server's `instructions` string, if it returns one, gets a digest of its own (`server-instructions`) |
+| Each finding (optional) | digest scope | What was hashed (`tools-list`, `server-card`, `tool`, `tool-set`, `server-instructions`, or another named document) and how it was prepared (`jcs-rfc8785` or `bytes`) |
+| Each finding (optional) | tools touched | The name and digest of each tool the finding is about (and the digest of the server's instructions, if it depends on them), so that a change to another tool does not invalidate it |
 | The run (optional) | scan time | When the scan began and ended, in UTC, such as `2026-11-17T09:00:00Z` |
+| The run (optional) | access context | `anonymous` or `credentialed:<label>`, the access the content was read under; a name for the access, never a credential |
 
 A release tag can be downloaded again at any time. `latest` cannot, which is
 why the SHA-256 goes in too.
 
-The last three rows are for a scan that reads content from a remote server or
+The last five rows are for a scan that reads content from a remote server or
 registry. A remote MCP server can change a tool description without changing its
 version, so a finding describes the target at one moment, and the catalog alone
 does not say which. A consumer that holds a stored finding follows one rule.
@@ -237,6 +239,13 @@ does not say which. A consumer that holds a stored finding follows one rule.
 **Consumer rule.** Before relying on a stored finding, re-read the target and
 compare digests. A mismatch means "rescan needed", never "fixed" and never "still
 vulnerable". A finding with no digest can only be judged by its scan time.
+
+With per-tool digests the rule has four outcomes: a tool the finding touched has changed (rescan needed); the touched tools and
+the whole list are unchanged (the finding is not invalidated by this comparison); the touched tools are unchanged but the list
+has changed (single-tool findings stand, cross-tool and whole-set findings need a combination rescan limited to the combinations
+that include a new or changed tool); the access contexts differ (not comparable). Digests are compared only within one access
+context, and a digest is scan provenance, not a runtime control: pinning approved tools in a client is a separate matter.
+A scanner targeting MCP 2026-07-28 or later reads the server's `instructions` (digested as `server-instructions`) from the `server/discover` result, because there is no `initialize` result; for 2025-11-25 it reads them from the `initialize` result.
 
 In SARIF these are `runs[].invocations[]` and `runs[].artifacts[]`; the
 [spec](ave-in-sarif.md#run-and-artifact-properties-what-the-scan-read-recommended)
@@ -338,9 +347,12 @@ The exit status is 0 for `pass` and for `warn`, 1 for `warn` with `--strict`, an
 | error | `taxon_unknown` | a taxon in the AVE taxonomy whose id is not in the catalog given |
 | error | `unknown_ave_id` | an id that is not in the catalog given |
 | error | `scan_time_invalid` | an invocation's `startTimeUtc` or `endTimeUtc` that is not a UTC date and time |
-| error | `digest_malformed` | an artifact that declares an `ave_digest_*` property and whose `hashes` is not an object, or whose `sha-256` is not 64 lowercase hex characters; the `hashes` of an artifact with no `ave_digest_*` property are not judged |
+| error | `digest_malformed` | an artifact that declares an `ave_digest_*` property and whose `hashes` is not an object, or whose `sha-256` or `sha3-256` is not 64 lowercase hex characters; the `hashes` of an artifact with no `ave_digest_*` property are not judged |
 | error | `digest_canonicalization_invalid` | an `ave_digest_canonicalization` that is not `jcs-rfc8785` or `bytes` |
-| error | `artifact_index_unresolved` | an `artifactLocation.index` that is not a position in the run's `artifacts` |
+| error | `artifact_index_unresolved` | an `artifactLocation.index`, in a result's `locations` or `relatedLocations`, that is not a position in the run's `artifacts` |
+| error | `access_context_invalid` | an `ave_access_context` that is not `anonymous` or `credentialed:` followed by a label of 1 to 64 characters from `A-Z`, `a-z`, `0-9`, `.`, `_`, `:` and `-`; the report never repeats the value |
+| error | `digest_property_invalid` | an `ave_tool_name` that is not a non-empty string, an `ave_tool_name_position` that is not a whole number of 0 or more, an `ave_page_count` that is not a whole number of 1 or more, an `ave_tool_count` that is not a whole number of 0 or more, or an `ave_digest_canonicalization` other than `bytes` on a `server-instructions` artifact |
+| error | `envelope_mismatch` | an envelope (`ave_digest_scope` `tool-set`) that differs from the one recomputed from the `tool` artifacts of the same server and access context in the run, or that counts fewer tools in `ave_tool_count` than the run lists |
 | error (only with `--require-target`) | `target_digest_missing`, `catalog_required` | a result about an MCP server class (its record's `component_type` is `mcp_server`) that points at no artifact, or at one that does not declare a digest: it needs a valid `sha-256`, a non-empty `ave_digest_scope` and an `ave_digest_canonicalization` of `jcs-rfc8785` or `bytes`, so a bare `sha-256` fails; or `--require-target` with no `--catalog` to read the class from |
 | error | `sarif_no_runs`, `not_json`, `input_unreadable`, `catalog_unreadable` | input the check cannot read |
 | warn (error with `--require-ids`) | `no_ave_id` | a result whose `ruleId` is not an AVE id and that carries no `properties.ave_id` |
@@ -351,12 +363,16 @@ The exit status is 0 for `pass` and for `warn`, 1 for `warn` with `--strict`, an
 | warn | `taxonomy_guid_missing` | an AVE taxonomy without a `guid` |
 | warn | `taxon_name_differs` | a taxon whose `name` is not the catalog's title for that class |
 | warn | `supported_taxonomies_missing` | results related to AVE classes, but `tool.driver.supportedTaxonomies` does not declare AVE |
-| warn | `digest_incomplete` | an artifact that declares an `ave_digest_*` property but lacks the `sha-256`, the scope or the canonicalization; a plain artifact hash with no `ave_digest_*` property is not judged |
+| warn | `digest_incomplete` | an artifact that declares an `ave_digest_*` property but lacks a digest (`sha-256` or `sha3-256`), the scope or the canonicalization, or is a per-tool digest (scope `tool`) without `ave_tool_name`; a plain artifact hash with no `ave_digest_*` property is not judged |
+| warn | `digest_algorithm_not_interoperable` | an artifact that carries `sha3-256` without `sha-256`: SARIF's hash-name registry has no SHA-3 name, so a consumer that computes only SHA-256 cannot verify it |
+| warn | `envelope_not_recomputable` | an envelope that cannot be recomputed because only some of its tools are listed, or it has no `ave_tool_count`, or a listed tool lacks a name or a digest of that hash name, or two envelopes share one server and access context; the checker does not guess and does not fail |
+| warn | `access_context_token_like` | a valid `credentialed:` label that starts with a token prefix such as `eyJ` or `ghp_`, or holds 32 or more hex characters in a row; the label names the access and never holds it, and the report never repeats it |
+| warn | `tool_artifact_ambiguous` | two `tool` artifacts of one server with the same `ave_tool_name` and `ave_tool_name_position`, so a result cannot say which of two tools with one name it touched |
 | warn | `scan_time_reversed` | an invocation whose `endTimeUtc` is earlier than its `startTimeUtc`; equal is fine, and it is only looked for when both are valid UTC times |
 | warn (only with `--require-target`) | `target_not_judged` | output that is not SARIF, which `--require-target` does not read |
 | warn | `no_results`, `no_ave_ids`, `catalog_not_supplied` | nothing to judge (no results, or results of which none names an AVE class), or no catalog to judge it against |
 
-A result that names no AVE class is a warning, because a tool may report findings outside AVE in the same file (a cfgaudit rule with no AVE mapping, for example): the check judges the results that do name a class. `--require-ids` makes such a result an error, for a tool that means every result to be an AVE finding. The scan time and the target digest are judged only when the output carries them, and no output is required to; a digest is judged only on an artifact that declares an `ave_digest_*` property, and an ordinary SARIF artifact hash is left alone. `--require-target` is for a tool that scans remote MCP servers and means every such finding to carry a digest: it makes a missing one an error, and so is one that is only a bare SHA-256 with no `ave_digest_scope` or `ave_digest_canonicalization`, because such a digest cannot be compared across tools. It needs `--catalog` because the class comes from the record. A conforming output says nothing about whether the findings are right; it means a consumer can read which class each finding claims and which catalog the scan used.
+A result that names no AVE class is a warning, because a tool may report findings outside AVE in the same file (a cfgaudit rule with no AVE mapping, for example): the check judges the results that do name a class. `--require-ids` makes such a result an error, for a tool that means every result to be an AVE finding. The scan time and the target digest are judged only when the output carries them, and no output is required to; a digest is judged only on an artifact that declares an `ave_digest_*` property, and an ordinary SARIF artifact hash is left alone. `--require-target` is for a tool that scans remote MCP servers and means every such finding to carry a digest (a valid `sha-256` or `sha3-256`): it makes a missing one an error, and so is one that is only a bare SHA-256 with no `ave_digest_scope` or `ave_digest_canonicalization`, because such a digest cannot be compared across tools. It needs `--catalog` because the class comes from the record. A conforming output says nothing about whether the findings are right; it means a consumer can read which class each finding claims and which catalog the scan used.
 
 ---
 

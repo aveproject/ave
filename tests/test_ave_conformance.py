@@ -1,5 +1,6 @@
 import ast
 import copy
+import hashlib
 import json
 import re
 import subprocess
@@ -39,7 +40,7 @@ def messages(rep, code):
 
 
 def spec_examples():
-    """The complete SARIF examples in docs/specs/ave-in-sarif.md (form A, form B, form C, then the scan-and-digest example), read from the spec at test time so the two cannot drift."""
+    """The complete SARIF examples in docs/specs/ave-in-sarif.md (form A, form B, form C, then the scan-and-digest example and the per-tool example), read from the spec at test time so the two cannot drift."""
     blocks = re.findall(r"```json\n(.*?)\n```", SPEC.read_text(encoding="utf-8"), flags=re.S)
     docs = []
     for block in blocks:
@@ -48,7 +49,7 @@ def spec_examples():
         except ValueError:
             pass  # a fragment, such as the taxonomies block, not a document
     found = [d for d in docs if isinstance(d, dict) and "runs" in d]
-    assert len(found) == 4, "the spec should have exactly four complete SARIF examples: form A, form B, form C and the scan-and-digest example"
+    assert len(found) == 5, "the spec should have exactly five complete SARIF examples: form A, form B, form C, the scan-and-digest example and the per-tool example"
     return found
 
 
@@ -1114,3 +1115,444 @@ def test_the_checker_imports_only_the_standard_library_and_nothing_that_reaches_
         elif isinstance(node, ast.ImportFrom):
             imported.add((node.module or "").split(".")[0])
     assert imported <= {"argparse", "hashlib", "json", "re", "sys", "pathlib", "__future__"}, imported
+
+
+# ── per-tool digests, the access context and sha3-256 ────────────────────────
+# The spec's per-tool example (docs/specs/ave-in-sarif.md) is the baseline: it must pass, and each mutation below breaks one
+# rule that the checker is meant to catch. The expected (severity, code) of each is what the implementer guide documents.
+
+def per_tool():
+    """A fresh copy of the spec's per-tool example: artifacts 0 (tool-set), 1 (read_file), 2 (search_docs); two findings."""
+    return copy.deepcopy(spec_examples()[4])
+
+
+def per_tool_report(doc, **kwargs):
+    records, info, _ = C.load_catalog("dist/ave-records-v1.2.0.json")
+    return C.check_document(doc, records, info, **kwargs)
+
+
+def issues_of(rep, code):
+    return [i for i in rep["issues"] if i["code"] == code]
+
+
+def test_the_per_tool_example_is_clean_and_holds_one_single_tool_and_one_cross_tool_finding():
+    doc = per_tool()
+    for kwargs in ({}, {"require_target": True}):
+        rep = per_tool_report(doc, **kwargs)
+        assert rep["issues"] == [] and rep["result"] == "pass"
+    run = doc["runs"][0]
+    assert [a["properties"]["ave_digest_scope"] for a in run["artifacts"]] == ["tool-set", "tool", "tool"]
+    assert {a["properties"]["ave_access_context"] for a in run["artifacts"]} == {"credentialed:ci-readonly"}
+    single, cross = run["results"]
+    touched = lambda res: [loc["physicalLocation"]["artifactLocation"]["index"] for field in ("locations", "relatedLocations") for loc in res.get(field, [])]
+    assert touched(single) == [2] and touched(cross) == [1, 2]
+
+
+def mutate(path, value):
+    """A mutation that sets one place of the example, or removes it when value is DELETE."""
+    def apply(doc):
+        node = doc["runs"][0]
+        *head, last = path
+        for key in head:
+            node = node[key]
+        if value is DELETE:
+            del node[last]
+        else:
+            node[last] = value
+    return apply
+
+
+DELETE = object()
+A0, A1, A2 = ("artifacts", 0), ("artifacts", 1), ("artifacts", 2)
+
+
+def reseal(apply):
+    """A mutation followed by a new envelope: the tool artifacts change and the envelope is made again from them, so the
+    mutation is the only thing wrong. The envelope is made here with the standard library, not with the checker's own function."""
+    def both(doc):
+        apply(doc)
+        arts = doc["runs"][0]["artifacts"]
+        envelope = next(a for a in arts if a["properties"]["ave_digest_scope"] == "tool-set")
+        tools = [a for a in arts if a["properties"]["ave_digest_scope"] == "tool"]
+        for algorithm, fn in (("sha-256", hashlib.sha256), ("sha3-256", hashlib.sha3_256)):
+            pairs = sorted(([t["properties"]["ave_tool_name"], t["hashes"][algorithm]] for t in tools), key=lambda p: (p[0].encode("utf-8"), p[1].encode("ascii")))
+            envelope["hashes"][algorithm] = fn(json.dumps(pairs, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return both
+
+
+def without_tool(doc, name):
+    """The example with one tool artifact left out, and the indexes of the results made to match (a result that pointed
+    at the removed artifact keeps a location with no index, which SARIF writes as -1)."""
+    arts = doc["runs"][0]["artifacts"]
+    gone = next(i for i, a in enumerate(arts) if a["properties"].get("ave_tool_name") == name)
+    del arts[gone]
+    for res in doc["runs"][0]["results"]:
+        for field in ("locations", "relatedLocations"):
+            for loc in res.get(field, []):
+                al = loc["physicalLocation"]["artifactLocation"]
+                al["index"] = -1 if al["index"] == gone else al["index"] - (al["index"] > gone)
+MUTATIONS = [
+    # sha3-256 is held to the same format as sha-256
+    ("sha3 in capitals", mutate((*A1, "hashes", "sha3-256"), "A" * 64), "error", "digest_malformed"),
+    ("sha3 one character short", mutate((*A1, "hashes", "sha3-256"), "a" * 63), "error", "digest_malformed"),
+    ("sha3 not a string", mutate((*A1, "hashes", "sha3-256"), 12345), "error", "digest_malformed"),
+    ("sha-256 still checked beside it", mutate((*A1, "hashes", "sha-256"), "xyz"), "error", "digest_malformed"),
+    ("sha3 without sha-256", mutate((*A1, "hashes", "sha-256"), DELETE), "warn", "digest_algorithm_not_interoperable"),
+    ("no digest at all", lambda d: [d["runs"][0]["artifacts"][1]["hashes"].clear()], "warn", "digest_incomplete"),
+    # the access context
+    ("context is a bare label", mutate((*A1, "properties", "ave_access_context"), "ci-readonly"), "error", "access_context_invalid"),
+    ("context with an empty label", mutate((*A1, "properties", "ave_access_context"), "credentialed:"), "error", "access_context_invalid"),
+    ("context label of 65 characters", mutate((*A1, "properties", "ave_access_context"), "credentialed:" + "x" * 65), "error", "access_context_invalid"),
+    ("context label with a space", mutate((*A1, "properties", "ave_access_context"), "credentialed:ci readonly"), "error", "access_context_invalid"),
+    ("context label with a slash", mutate((*A1, "properties", "ave_access_context"), "credentialed:ci/readonly"), "error", "access_context_invalid"),
+    ("context in the wrong case", mutate((*A1, "properties", "ave_access_context"), "Anonymous"), "error", "access_context_invalid"),
+    ("context that is not a string", mutate((*A1, "properties", "ave_access_context"), ["anonymous"]), "error", "access_context_invalid"),
+    ("context holds a JWT", mutate((*A1, "properties", "ave_access_context"), "credentialed:eyJhbGciOiJIUzI1NiJ9"), "warn", "access_context_token_like"),
+    ("context holds a GitHub token", mutate((*A1, "properties", "ave_access_context"), "credentialed:ghp_abc123"), "warn", "access_context_token_like"),
+    ("context holds 32 hex characters", mutate((*A1, "properties", "ave_access_context"), "credentialed:" + "0f" * 16), "warn", "access_context_token_like"),
+    # the per-tool and per-list properties
+    ("tool name empty", mutate((*A1, "properties", "ave_tool_name"), ""), "error", "digest_property_invalid"),
+    ("tool name not a string", mutate((*A1, "properties", "ave_tool_name"), 7), "error", "digest_property_invalid"),
+    ("position negative", mutate((*A1, "properties", "ave_tool_name_position"), -1), "error", "digest_property_invalid"),
+    ("position a boolean", mutate((*A1, "properties", "ave_tool_name_position"), True), "error", "digest_property_invalid"),
+    ("position a float", mutate((*A1, "properties", "ave_tool_name_position"), 1.0), "error", "digest_property_invalid"),
+    ("position a string", mutate((*A1, "properties", "ave_tool_name_position"), "0"), "error", "digest_property_invalid"),
+    ("page count zero", mutate(("artifacts", 0, "properties", "ave_page_count"), 0), "error", "digest_property_invalid"),
+    ("page count a boolean", mutate(("artifacts", 0, "properties", "ave_page_count"), True), "error", "digest_property_invalid"),
+    ("tool count negative", mutate((*A0, "properties", "ave_tool_count"), -1), "error", "digest_property_invalid"),
+    ("tool count a boolean", mutate((*A0, "properties", "ave_tool_count"), True), "error", "digest_property_invalid"),
+    ("tool count a float", mutate((*A0, "properties", "ave_tool_count"), 2.0), "error", "digest_property_invalid"),
+    ("tool count a string", mutate((*A0, "properties", "ave_tool_count"), "2"), "error", "digest_property_invalid"),
+    ("tool digest without its tool name", mutate((*A1, "properties", "ave_tool_name"), DELETE), "warn", "digest_incomplete"),
+    # two tools with one name
+    ("two tool artifacts, same name and position", reseal(mutate((*A2, "properties", "ave_tool_name"), "read_file")), "warn", "tool_artifact_ambiguous"),
+    ("a position left out equals position 0", reseal(lambda d: [d["runs"][0]["artifacts"][2]["properties"].update(ave_tool_name="read_file", ave_tool_name_position=0)]), "warn", "tool_artifact_ambiguous"),
+    # the envelope against the tool artifacts listed with it
+    ("envelope sha-256 differs from the tools", mutate((*A0, "hashes", "sha-256"), "0" * 64), "error", "envelope_mismatch"),
+    ("envelope sha3-256 differs from the tools", mutate((*A0, "hashes", "sha3-256"), "0" * 64), "error", "envelope_mismatch"),
+    ("a tool digest changed and the envelope not", mutate((*A1, "hashes", "sha-256"), "0" * 64), "error", "envelope_mismatch"),
+    ("a tool digest changed, sha3-256 side", mutate((*A2, "hashes", "sha3-256"), "f" * 64), "error", "envelope_mismatch"),
+    ("a tool renamed and the envelope not", mutate((*A1, "properties", "ave_tool_name"), "read_files"), "error", "envelope_mismatch"),
+    ("more tool artifacts than the count", mutate((*A0, "properties", "ave_tool_count"), 1), "error", "envelope_mismatch"),
+    ("the count is larger than the tools listed", mutate((*A0, "properties", "ave_tool_count"), 3), "warn", "envelope_not_recomputable"),
+    ("no count at all", mutate((*A0, "properties", "ave_tool_count"), DELETE), "warn", "envelope_not_recomputable"),
+    ("a tool artifact without a sha3-256 digest", mutate((*A1, "hashes", "sha3-256"), DELETE), "warn", "envelope_not_recomputable"),
+    ("a tool artifact without a name", mutate((*A1, "properties", "ave_tool_name"), DELETE), "warn", "envelope_not_recomputable"),
+    ("two envelopes of one server and one access context", lambda d: d["runs"][0]["artifacts"].append(copy.deepcopy(d["runs"][0]["artifacts"][0])), "warn", "envelope_not_recomputable"),
+    # the indexes of the tools a result touched
+    ("related location index out of range", mutate(("results", 1, "relatedLocations", 0, "physicalLocation", "artifactLocation", "index"), 9), "error", "artifact_index_unresolved"),
+    ("related location index not a number", mutate(("results", 1, "relatedLocations", 0, "physicalLocation", "artifactLocation", "index"), "2"), "error", "artifact_index_unresolved"),
+    ("location index out of range, as before", mutate(("results", 0, "locations", 0, "physicalLocation", "artifactLocation", "index"), 3), "error", "artifact_index_unresolved"),
+]
+
+
+def test_the_baseline_for_the_mutations_is_clean():
+    assert per_tool_report(per_tool())["issues"] == []
+
+
+@pytest.mark.parametrize("name, apply, severity, code", MUTATIONS, ids=[m[0] for m in MUTATIONS])
+def test_the_checker_catches_each_mutation_of_the_per_tool_example(name, apply, severity, code):
+    doc = per_tool()
+    apply(doc)
+    rep = per_tool_report(doc)
+    assert (severity, code) in [(i["severity"], i["code"]) for i in rep["issues"]], rep["issues"]
+    assert rep["result"] == ("fail" if severity == "error" else "warn")
+
+
+@pytest.mark.parametrize("value", [
+    "anonymous", "credentialed:ci-readonly", "credentialed:A.b_c:d-e", "credentialed:" + ("ab-" * 22)[:64], "credentialed:x",
+    "credentialed:" + "0f" * 15 + "a",  # 31 hex characters, one short of looking like a token
+])
+def test_a_valid_access_context_passes_without_a_warning(value):
+    doc = per_tool()
+    for art in doc["runs"][0]["artifacts"]:  # the tools and their envelope were read under one access, so all three carry it
+        art["properties"]["ave_access_context"] = value
+    assert per_tool_report(doc)["issues"] == []
+
+
+def test_the_access_context_is_judged_on_any_artifact_even_one_with_no_digest():
+    doc = per_tool()
+    doc["runs"][0]["artifacts"].append({"location": {"uri": "skills/example.md"}, "properties": {"ave_access_context": "bad value"}})
+    assert [i["code"] for i in per_tool_report(doc)["issues"]] == ["access_context_invalid"]
+
+
+@pytest.mark.parametrize("value", ["credentialed:eyJsecretpart", "bad eyJsecretpart value", "credentialed:ghp_secretpart"])
+def test_a_report_never_repeats_the_access_context_it_judged(value):
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][1]["properties"]["ave_access_context"] = value
+    rep = per_tool_report(doc)
+    assert rep["issues"], "the value should have been flagged"
+    assert "secretpart" not in json.dumps(rep)
+
+
+def test_a_digest_under_sha3_256_alone_satisfies_require_target_and_gets_its_own_warning():
+    doc = per_tool()
+    del doc["runs"][0]["artifacts"][2]["hashes"]["sha-256"]  # the artifact the first result points at
+    rep = per_tool_report(doc, require_target=True)
+    assert [(i["severity"], i["code"]) for i in rep["issues"]] == [("warn", "digest_algorithm_not_interoperable"), ("warn", "envelope_not_recomputable")]
+    first = rep["issues"][0]["message"]
+    assert "sha3-256" in first and "SHA-256" in first and "no SHA-3 name" in first
+    assert "sha-256" in rep["issues"][1]["message"] or "tool artifact lacks" in rep["issues"][1]["message"]
+    assert rep["result"] == "warn", "sha3-256 alone passes --require-target"
+
+
+def test_a_malformed_sha3_256_is_not_hidden_by_a_good_sha_256_under_require_target():
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][2]["hashes"]["sha3-256"] = "nope"
+    rep = per_tool_report(doc, require_target=True)
+    assert [i["code"] for i in rep["issues"] if i["severity"] == "error"] == ["digest_malformed"] and rep["result"] == "fail"
+    assert [i["code"] for i in rep["issues"] if i["severity"] == "warn"] == ["envelope_not_recomputable"]
+
+
+def test_a_plain_artifact_with_an_odd_sha3_256_and_no_ave_digest_property_is_not_judged():
+    doc = per_tool()
+    doc["runs"][0]["artifacts"].append({"location": {"uri": "skills/example.md"}, "hashes": {"sha3-256": "NOT-HEX"}})
+    assert per_tool_report(doc)["issues"] == []
+
+
+def test_the_same_tool_name_on_another_server_or_at_another_position_is_not_ambiguous():
+    doc = per_tool()
+    arts = doc["runs"][0]["artifacts"]
+    arts[2]["properties"]["ave_tool_name"] = "read_file"
+    arts[2]["properties"]["ave_tool_name_position"] = 1
+    reseal(lambda d: None)(doc)
+    assert per_tool_report(doc)["issues"] == []  # position 1 beside position 0 (absent) is how duplicates are told apart
+    arts[2]["properties"]["ave_tool_name_position"] = 0
+    arts[2]["location"]["uri"] = "https://other.example.com/mcp"
+    # same name and position, but another server: not ambiguous (the envelope now has only one of its tools beside it)
+    assert [i["code"] for i in per_tool_report(doc)["issues"]] == ["envelope_not_recomputable"]
+
+
+def test_a_related_location_may_use_minus_one_for_no_index():
+    doc = per_tool()
+    doc["runs"][0]["results"][1]["relatedLocations"][0]["physicalLocation"]["artifactLocation"]["index"] = -1
+    assert per_tool_report(doc)["issues"] == []
+
+
+def test_the_new_codes_are_the_ones_the_implementer_guide_lists():
+    guide = Path("docs/specs/ave-implementer-guide.md").read_text(encoding="utf-8")
+    for code in ("access_context_invalid", "access_context_token_like", "digest_property_invalid", "tool_artifact_ambiguous",
+                 "digest_algorithm_not_interoperable", "envelope_mismatch", "envelope_not_recomputable"):
+        assert f"`{code}`" in guide, code
+        assert code in Path("scripts/ave_conformance.py").read_text(encoding="utf-8")
+
+
+# ── recomputing the envelope from the tool artifacts of the same run ─────────
+# docs/specs/ave-in-sarif.md, "Recomputing the envelope". The checker rebuilds the envelope from the listed tool artifacts and
+# fails only when it can, and it can only when it knows the listing is complete: ave_tool_count says how many tools there are.
+
+def envelope_issues(doc, **kwargs):
+    return [(i["severity"], i["code"]) for i in per_tool_report(doc, **kwargs)["issues"]]
+
+
+def test_the_envelope_of_the_per_tool_example_is_the_one_recomputed_from_its_tools():
+    doc = per_tool()
+    envelope = doc["runs"][0]["artifacts"][0]
+    assert envelope["properties"]["ave_tool_count"] == 2
+    assert envelope_issues(doc) == []
+    stored = copy.deepcopy(envelope["hashes"])
+    reseal(lambda d: None)(doc)  # the test helper's own recomputation, made with the standard library, gives the spec's digests
+    assert doc["runs"][0]["artifacts"][0]["hashes"] == stored
+
+
+def test_a_wrong_envelope_fails_the_run_and_names_the_hash_and_the_count_of_tools():
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][0]["hashes"]["sha-256"] = "0" * 64
+    rep = per_tool_report(doc)
+    assert rep["result"] == "fail"
+    message = messages(rep, "envelope_mismatch")[0]
+    assert 'hashes["sha-256"]' in message and "2 tool artifact" in message and "sha3-256" not in message
+
+
+def test_each_hash_name_of_the_envelope_is_recomputed_on_its_own():
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][0]["hashes"]["sha3-256"] = "0" * 64
+    rep = per_tool_report(doc)
+    assert [i["code"] for i in rep["issues"]] == ["envelope_mismatch"] and 'hashes["sha3-256"]' in rep["issues"][0]["message"]
+
+
+def test_an_envelope_with_only_sha3_256_is_recomputed_from_the_sha3_256_digests_of_the_tools():
+    doc = per_tool()
+    del doc["runs"][0]["artifacts"][0]["hashes"]["sha-256"]
+    assert envelope_issues(doc) == [("warn", "digest_algorithm_not_interoperable")]
+    doc["runs"][0]["artifacts"][0]["hashes"]["sha3-256"] = "0" * 64
+    assert ("error", "envelope_mismatch") in envelope_issues(doc)
+
+
+def test_the_order_the_tool_artifacts_are_listed_in_does_not_change_the_envelope():
+    doc = per_tool()
+    arts = doc["runs"][0]["artifacts"]
+    arts[1], arts[2] = arts[2], arts[1]
+    for res in doc["runs"][0]["results"]:
+        for field in ("locations", "relatedLocations"):
+            for loc in res.get(field, []):
+                al = loc["physicalLocation"]["artifactLocation"]
+                al["index"] = {1: 2, 2: 1}.get(al["index"], al["index"])
+    assert envelope_issues(doc) == []
+
+
+def test_when_only_some_tool_artifacts_are_listed_the_checker_warns_and_does_not_fail():
+    doc = per_tool()
+    without_tool(doc, "read_file")
+    rep = per_tool_report(doc)
+    assert [(i["severity"], i["code"]) for i in rep["issues"]] == [("warn", "envelope_not_recomputable")]
+    assert rep["result"] == "warn"
+    assert "counts 2 tools but only 1" in rep["issues"][0]["message"]
+
+
+def test_a_tool_set_with_no_tool_artifacts_is_not_judged():
+    doc = per_tool()
+    without_tool(doc, "read_file")
+    without_tool(doc, "search_docs")
+    assert envelope_issues(doc) == []
+    del doc["runs"][0]["artifacts"][0]["properties"]["ave_tool_count"]
+    assert envelope_issues(doc) == [], "nothing is claimed about tools that are not listed, with or without a count"
+
+
+def test_tool_artifacts_of_another_server_or_access_context_do_not_count_toward_the_envelope():
+    for change in (lambda a: a["location"].update(uri="https://other.example.com/mcp"),
+                   lambda a: a["properties"].update(ave_access_context="anonymous")):
+        doc = per_tool()
+        for tool in doc["runs"][0]["artifacts"][1:]:
+            change(tool)
+        assert envelope_issues(doc) == [], "the envelope has none of its own tools listed, so nothing is recomputed"
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][1]["location"]["uri"] = "https://other.example.com/mcp"
+    assert envelope_issues(doc) == [("warn", "envelope_not_recomputable")], "one of two tools is somewhere else, so the listing is partial"
+
+
+def test_an_envelope_prepared_as_bytes_is_not_recomputed():
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][0]["properties"]["ave_digest_canonicalization"] = "bytes"
+    doc["runs"][0]["artifacts"][0]["hashes"]["sha-256"] = "0" * 64
+    assert envelope_issues(doc) == []
+
+
+@pytest.mark.parametrize("names", [["a", "b"], ["b", "a"], ["Z", "a"], ["a\"b", "plain"], ["\u00e9", "e\u0301"], ["\U0001f600", "\uff5e"], ["x", "x"]])
+def test_the_checker_recomputes_envelopes_for_any_names_in_any_order(names):
+    doc = per_tool()
+    arts = doc["runs"][0]["artifacts"]
+    for art, name in zip(arts[1:], names):
+        art["properties"]["ave_tool_name"] = name
+    if names[0] == names[1]:
+        arts[2]["properties"]["ave_tool_name_position"] = 1
+    reseal(lambda d: None)(doc)
+    codes_ = [(i["severity"], i["code"]) for i in per_tool_report(doc)["issues"]]
+    assert ("error", "envelope_mismatch") not in codes_, codes_
+    arts[0]["hashes"]["sha-256"] = "0" * 64
+    assert ("error", "envelope_mismatch") in [(i["severity"], i["code"]) for i in per_tool_report(doc)["issues"]]
+
+
+def test_a_lone_surrogate_in_a_tool_name_is_reported_as_not_recomputable_rather_than_crashing():
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][1]["properties"]["ave_tool_name"] = "bad\ud800name"
+    rep = per_tool_report(doc)
+    assert ("warn", "envelope_not_recomputable") in [(i["severity"], i["code"]) for i in rep["issues"]]
+    assert ("error", "envelope_mismatch") not in [(i["severity"], i["code"]) for i in rep["issues"]]
+
+
+def test_the_envelope_rule_disabled_would_be_caught_by_the_mutation_table():
+    """A negative control: the checker with the rule removed passes every envelope mutation, so the table above does test it."""
+    source = Path("scripts/ave_conformance.py").read_text(encoding="utf-8")
+    assert source.count("    _check_envelopes(artifacts, n, found)\n") == 1
+    namespace = {"__name__": "ave_conformance_without_envelopes", "__file__": "scripts/ave_conformance.py"}
+    exec(compile(source.replace("    _check_envelopes(artifacts, n, found)\n", "    pass\n"), "ave_conformance_without_envelopes.py", "exec"), namespace)
+    records, info, _ = namespace["load_catalog"]("dist/ave-records-v1.2.0.json")
+    doc = per_tool()
+    doc["runs"][0]["artifacts"][0]["hashes"]["sha-256"] = "0" * 64
+    assert "envelope_mismatch" not in [i["code"] for i in namespace["check_document"](doc, records, info)["issues"]]
+    assert "envelope_mismatch" in [i["code"] for i in per_tool_report(doc)["issues"]]
+
+
+# ── the digest of the server's instructions string ───────────────────────────
+# docs/specs/ave-in-sarif.md, "Server instructions": ave_digest_scope "server-instructions", the UTF-8 bytes of the string as received,
+# canonicalization "bytes", outside the tool-set envelope. A result that depends on it points at the artifact as it points at a tool.
+
+INSTRUCTIONS = "Search the documentation before reading files."
+INSTRUCTIONS_ARTIFACT = 3  # appended after the tool-set (0) and the two tools (1 and 2) of the per-tool example
+
+
+def with_instructions(doc):
+    """The per-tool example with a server-instructions artifact (index 3) and a third result that points at it."""
+    raw = INSTRUCTIONS.encode("utf-8")
+    doc["runs"][0]["artifacts"].append({
+        "location": {"uri": "https://mcp.example.com/mcp"}, "mimeType": "text/plain",
+        "hashes": {"sha-256": hashlib.sha256(raw).hexdigest(), "sha3-256": hashlib.sha3_256(raw).hexdigest()},
+        "properties": {"ave_digest_scope": "server-instructions", "ave_digest_canonicalization": "bytes", "ave_access_context": "credentialed:ci-readonly"},
+    })
+    result = copy.deepcopy(doc["runs"][0]["results"][0])
+    result["locations"][0]["physicalLocation"]["artifactLocation"]["index"] = INSTRUCTIONS_ARTIFACT
+    doc["runs"][0]["results"].append(result)
+    return doc
+
+
+I3 = ("artifacts", INSTRUCTIONS_ARTIFACT)
+INSTRUCTION_MUTATIONS = [
+    ("instructions declared as jcs-rfc8785", mutate((*I3, "properties", "ave_digest_canonicalization"), "jcs-rfc8785"), "error", "digest_property_invalid"),
+    ("instructions canonicalization unknown", mutate((*I3, "properties", "ave_digest_canonicalization"), "utf-8"), "error", "digest_canonicalization_invalid"),
+    ("instructions canonicalization left out", mutate((*I3, "properties", "ave_digest_canonicalization"), DELETE), "warn", "digest_incomplete"),
+    ("instructions sha-256 in capitals", mutate((*I3, "hashes", "sha-256"), "A" * 64), "error", "digest_malformed"),
+    ("instructions sha3-256 one character short", mutate((*I3, "hashes", "sha3-256"), "a" * 63), "error", "digest_malformed"),
+    ("instructions digest left out", mutate((*I3, "hashes"), {}), "warn", "digest_incomplete"),
+    ("instructions with sha3-256 alone", mutate((*I3, "hashes", "sha-256"), DELETE), "warn", "digest_algorithm_not_interoperable"),
+    ("instructions access context invalid", mutate((*I3, "properties", "ave_access_context"), "credentialed:"), "error", "access_context_invalid"),
+    ("instructions access context holds a token", mutate((*I3, "properties", "ave_access_context"), "credentialed:ghp_abc123"), "warn", "access_context_token_like"),
+    ("result points past the artifacts", mutate(("results", 2, "locations", 0, "physicalLocation", "artifactLocation", "index"), 9), "error", "artifact_index_unresolved"),
+]
+
+
+def test_a_server_instructions_artifact_is_accepted_and_a_result_can_point_at_it():
+    doc = with_instructions(per_tool())
+    for kwargs in ({}, {"require_target": True}):
+        rep = per_tool_report(doc, **kwargs)
+        assert rep["issues"] == [] and rep["result"] == "pass", rep["issues"]
+    assert doc["runs"][0]["results"][2]["locations"][0]["physicalLocation"]["artifactLocation"]["index"] == INSTRUCTIONS_ARTIFACT
+
+
+@pytest.mark.parametrize("name, apply, severity, code", INSTRUCTION_MUTATIONS, ids=[m[0] for m in INSTRUCTION_MUTATIONS])
+def test_the_checker_catches_each_mutation_of_the_server_instructions_artifact(name, apply, severity, code):
+    doc = with_instructions(per_tool())
+    apply(doc)
+    rep = per_tool_report(doc)
+    assert (severity, code) in [(i["severity"], i["code"]) for i in rep["issues"]], rep["issues"]
+    assert rep["result"] == ("fail" if severity == "error" else "warn")
+
+
+def test_the_server_instructions_artifact_is_not_part_of_the_envelope():
+    doc = with_instructions(per_tool())
+    assert envelope_issues(doc) == [], "adding it changes neither the envelope nor the count of tools"
+    doc["runs"][0]["artifacts"][INSTRUCTIONS_ARTIFACT]["hashes"] = {"sha-256": "0" * 64, "sha3-256": "f" * 64}
+    assert envelope_issues(doc) == [], "an instructions-only change leaves the envelope as it was"
+    doc["runs"][0]["artifacts"][INSTRUCTIONS_ARTIFACT]["properties"]["ave_access_context"] = "anonymous"
+    assert envelope_issues(doc) == []
+    del doc["runs"][0]["artifacts"][0]["properties"]["ave_tool_count"]
+    assert envelope_issues(doc) == [("warn", "envelope_not_recomputable")], "the tool artifacts still count, and the instructions artifact is not one of them"
+
+
+def test_a_server_instructions_artifact_is_not_a_tool_artifact_for_the_ambiguity_rule():
+    doc = with_instructions(per_tool())
+    doc["runs"][0]["artifacts"].append(copy.deepcopy(doc["runs"][0]["artifacts"][INSTRUCTIONS_ARTIFACT]))
+    doc["runs"][0]["artifacts"][-1]["properties"]["ave_tool_name"] = "read_file"
+    assert "tool_artifact_ambiguous" not in [i["code"] for i in per_tool_report(doc)["issues"]]
+
+
+def test_a_finding_that_points_only_at_the_instructions_artifact_satisfies_require_target():
+    doc = with_instructions(per_tool())
+    assert per_tool_report(doc, require_target=True)["issues"] == []
+    del doc["runs"][0]["artifacts"][INSTRUCTIONS_ARTIFACT]["properties"]["ave_digest_canonicalization"]
+    rep = per_tool_report(doc, require_target=True)
+    assert [(i["severity"], i["code"]) for i in rep["issues"]] == [("error", "target_digest_missing"), ("warn", "digest_incomplete")] and rep["result"] == "fail"
+
+
+def test_the_server_instructions_rule_disabled_would_be_caught_by_the_mutation_table():
+    """A negative control: the checker with the canonicalization rule removed passes the jcs-rfc8785 mutation, so the table above tests it."""
+    source = Path("scripts/ave_conformance.py").read_text(encoding="utf-8")
+    call = "        problem = _server_instructions_problem(props)\n"
+    assert source.count(call) == 1
+    namespace = {"__name__": "ave_conformance_without_instructions", "__file__": "scripts/ave_conformance.py"}
+    exec(compile(source.replace(call, "        problem = None\n"), "ave_conformance_without_instructions.py", "exec"), namespace)
+    records, info, _ = namespace["load_catalog"]("dist/ave-records-v1.2.0.json")
+    doc = with_instructions(per_tool())
+    mutate((*I3, "properties", "ave_digest_canonicalization"), "jcs-rfc8785")(doc)
+    assert "digest_property_invalid" not in [i["code"] for i in namespace["check_document"](doc, records, info)["issues"]]
+    assert "digest_property_invalid" in [i["code"] for i in per_tool_report(doc)["issues"]]

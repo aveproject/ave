@@ -18,7 +18,10 @@
 #       The scan time and the target digest (run and artifact properties in docs/specs/ave-in-sarif.md) are judged only when
 #       present (a digest only on an artifact that declares an ave_digest_* property; an end time before the start is a
 #       warning); --require-target makes a missing or undeclared digest an error on a result whose class is an MCP server (the
-#       artifact it points at must carry a valid sha-256 and declare ave_digest_scope and ave_digest_canonicalization; SARIF only).
+#       artifact it points at must carry a valid sha-256 or sha3-256 and declare ave_digest_scope and ave_digest_canonicalization; SARIF only).
+#       Per-tool digests (ave_digest_scope tool, tool-set and server-instructions), the access context they were read under (ave_access_context), the
+#       tool a digest belongs to (ave_tool_name, ave_tool_name_position), ave_tool_count and ave_page_count are judged the same way: only
+#       when present. An envelope (scope tool-set) is also recomputed from the tool artifacts listed with it, and a difference is an error.
 import argparse
 import hashlib
 import json
@@ -32,6 +35,16 @@ RUN_PROPERTIES = ("ave_catalog", "ave_schema_version", "ave_records_sha256")
 # What a target digest may declare (docs/specs/ave-in-sarif.md, "run and artifact properties: what the scan read").
 DIGEST_CANONICALIZATIONS = ("jcs-rfc8785", "bytes")
 SHA256 = re.compile(r"[0-9a-f]{64}")
+# The hash names an AVE target digest may carry in an artifact's hashes, each as 64 lowercase hex characters (SHA-256 is the
+# baseline SARIF asks for, section 3.24.11; sha3-256 is the name RFC 6920's registry gives SHA3-256). Any other name is SARIF's own.
+DIGEST_ALGORITHMS = ("sha-256", "sha3-256")
+HASH_FUNCTIONS = {"sha-256": hashlib.sha256, "sha3-256": hashlib.sha3_256}
+# What an artifact's content was read under (docs/specs/ave-in-sarif.md, "access context"): "anonymous" or "credentialed:<label>".
+# The label is a name for the access, never the credential, so it is short and uses a small character set.
+ACCESS_CONTEXT_LABEL = re.compile(r"[A-Za-z0-9._:-]{1,64}")
+# A label that looks like a credential rather than a name: the start of a JWT, a well-known token prefix, or a long run of hex.
+TOKEN_LABEL_PREFIXES = ("eyJ", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "sk-", "xoxb-", "xoxp-", "AKIA")
+LONG_HEX = re.compile(r"[0-9a-fA-F]{32,}")
 # SARIF 2.1.0 section 3.9, the form that names a moment: a date, "T", hh:mm with optional seconds and fraction, and "Z".
 UTC_TIME = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\.[0-9]+)?)?Z")
 # The AVE taxonomy's SARIF identity: a taxonomy is matched by guid first, so another tool's "AVE" is not this one.
@@ -387,18 +400,27 @@ def _has_sha256(artifact):
     return isinstance(hashes, dict) and "sha-256" in hashes
 
 
+# What: whether an artifact carries a digest under any hash name an AVE target digest may use
+# Why:  sha3-256 may stand beside sha-256 or instead of it, so "is there a digest" asks about both names
+# How:  hashes is an object with a "sha-256" or a "sha3-256" key; the value is not looked at here
+def _has_digest(artifact):
+    hashes = _dict(artifact).get("hashes")
+    return isinstance(hashes, dict) and any(name in hashes for name in DIGEST_ALGORITHMS)
+
+
 # What: what an artifact lacks to count as a declared, well-formed target digest, for --require-target
 # Why:  a bare SHA-256 in an artifact's hashes is SARIF's own and does not say what was hashed or how, so two tools' digests
 #       cannot be compared; --require-target asks for a digest a consumer can compare
-# How:  the names of the parts that are missing or invalid, in this order: hashes["sha-256"] of 64 lowercase hex characters,
-#       an ave_digest_scope that is a non-empty string, an ave_digest_canonicalization of jcs-rfc8785 or bytes. An empty list
-#       means the digest is declared and well formed. Not an artifact at all (None) lacks all three.
+# How:  the names of the parts that are missing or invalid, in this order: a digest of 64 lowercase hex characters under
+#       hashes["sha-256"] or hashes["sha3-256"] (reported as hashes["sha-256"], the baseline), an ave_digest_scope that is a
+#       non-empty string, an ave_digest_canonicalization of jcs-rfc8785 or bytes. An empty list means the digest is declared and
+#       well formed. Not an artifact at all (None) lacks all three.
 def _target_digest_gaps(artifact):
     art = _dict(artifact)
     props = _dict(art.get("properties"))
-    sha, scope = _dict(art.get("hashes")).get("sha-256"), props.get("ave_digest_scope")
+    hashes, scope = _dict(art.get("hashes")), props.get("ave_digest_scope")
     return [name for name, ok in (
-        ("hashes[\"sha-256\"]", isinstance(sha, str) and bool(SHA256.fullmatch(sha))),
+        ("hashes[\"sha-256\"]", any(isinstance(hashes.get(a), str) and bool(SHA256.fullmatch(hashes[a])) for a in DIGEST_ALGORITHMS)),
         ("properties.ave_digest_scope", isinstance(scope, str) and bool(scope.strip())),
         ("properties.ave_digest_canonicalization", props.get("ave_digest_canonicalization") in DIGEST_CANONICALIZATIONS),
     ) if not ok]
@@ -416,15 +438,159 @@ def _artifact_of(res, artifacts):
     return None
 
 
+# What: why an ave_access_context value is not valid, or None when it is
+# Why:  the context says which access a digest was read under, so it takes one of two fixed shapes, and it must never be a credential
+# How:  not a string; "anonymous"; or "credentialed:" followed by a label of 1 to 64 characters from A-Z a-z 0-9 . _ : - ; nothing
+#       else. The reason never repeats the value: a value that fails may itself be a credential, and a report is read and stored.
+def _access_context_problem(value):
+    if not isinstance(value, str):
+        return "is not a string"
+    if value == "anonymous":
+        return None
+    if value.startswith("credentialed:"):
+        label = value[len("credentialed:"):]
+        if ACCESS_CONTEXT_LABEL.fullmatch(label):
+            return None
+        return f"has a label of {len(label)} characters that is empty, longer than 64, or uses a character outside A-Z a-z 0-9 . _ : - (value not shown)"
+    return 'is neither "anonymous" nor "credentialed:<label>" (value not shown)'
+
+
+# What: whether a valid credentialed ave_access_context carries a label that looks like a credential
+# Why:  the label names the access, such as ci-readonly; a token pasted in its place would be stored in every scan result
+# How:  the label starts with a well-known token prefix (TOKEN_LABEL_PREFIXES) or holds a run of 32 or more hex characters
+def _label_looks_like_a_credential(value):
+    label = value[len("credentialed:"):] if isinstance(value, str) and value.startswith("credentialed:") else ""
+    return label.startswith(TOKEN_LABEL_PREFIXES) or bool(LONG_HEX.search(label))
+
+
+# What: why a server-instructions digest declares a canonicalization it cannot have, or None when it is fine
+# Why:  the digest of the server's instructions string is of its UTF-8 bytes as received (docs/specs/ave-in-sarif.md, "Server
+#       instructions"); the string is not a JSON document, so a declaration of jcs-rfc8785 would say something that was not done and
+#       the digest could not be compared with another tool's
+# How:  only for ave_digest_scope "server-instructions" with a known canonicalization other than "bytes"; an unknown value is the
+#       business of digest_canonicalization_invalid and a missing one of digest_incomplete, so neither is judged here
+def _server_instructions_problem(props):
+    canon = props.get("ave_digest_canonicalization")
+    if props.get("ave_digest_scope") == "server-instructions" and canon in DIGEST_CANONICALIZATIONS and canon != "bytes":
+        return f"is {canon!r} on a server-instructions digest; the instructions string is hashed as its UTF-8 bytes as received, so it is \"bytes\""
+    return None
+
+
+# What: the per-tool and per-list properties of an artifact that are present and not valid
+# Why:  a consumer tells two tools with one name apart by ave_tool_name_position, and reads ave_page_count as a plain diagnostic,
+#       so a value of the wrong type or range misleads it
+# How:  (name, reason) pairs: ave_tool_name must be a non-empty string, ave_tool_name_position a whole number of 0 or more,
+#       ave_page_count a whole number of 1 or more, ave_tool_count a whole number of 0 or more; a boolean is not a number here.
+#       Absent properties are not judged.
+def _tool_property_problems(props):
+    bad = []
+    if "ave_tool_name" in props and not (isinstance(props["ave_tool_name"], str) and props["ave_tool_name"]):
+        bad.append(("ave_tool_name", "is not a non-empty string"))
+    if "ave_tool_name_position" in props and not (type(props["ave_tool_name_position"]) is int and props["ave_tool_name_position"] >= 0):
+        bad.append(("ave_tool_name_position", "is not a whole number of 0 or more"))
+    if "ave_page_count" in props and not (type(props["ave_page_count"]) is int and props["ave_page_count"] >= 1):
+        bad.append(("ave_page_count", "is not a whole number of 1 or more"))
+    if "ave_tool_count" in props and not (type(props["ave_tool_count"]) is int and props["ave_tool_count"] >= 0):
+        bad.append(("ave_tool_count", "is not a whole number of 0 or more"))
+    return bad
+
+
+# What: the envelope digest of a set of tools, from their names and their per-tool digests under one hash name
+# Why:  the envelope is defined from the per-tool digests (docs/specs/ave-in-sarif.md, "What is hashed"), so a reader holding only
+#       the SARIF can recompute it and compare it with the stored one
+# How:  the pairs [name, digest] sorted by the UTF-8 bytes of the name and then by the digest as written, written as RFC 8785 JSON
+#       (an array of arrays of strings: compact, no escapes beyond the quote, the backslash and the control characters, which is what
+#       json.dumps does with ensure_ascii off), hashed with the named function. None for a name that cannot be written as UTF-8 (a
+#       lone surrogate), because no canonical bytes exist for it.
+def _envelope_digest(pairs, algorithm):
+    try:
+        ordered = sorted(pairs, key=lambda p: (p[0].encode("utf-8"), p[1].encode("ascii")))
+        raw = json.dumps([list(p) for p in ordered], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    except UnicodeEncodeError:
+        return None
+    return HASH_FUNCTIONS[algorithm](raw).hexdigest()
+
+
+# What: recomputes each envelope (ave_digest_scope tool-set) of a run from the tool artifacts listed with it
+# Why:  a consumer that holds only the SARIF must be able to confirm the envelope from the tools; an envelope that disagrees with the
+#       tools listed beside it cannot be trusted, and one that cannot be checked should say so rather than pass silently
+# How:  tool and tool-set artifacts are grouped by server (location.uri) and access context. In a group with one envelope that is
+#       prepared with jcs-rfc8785 and has tool artifacts: with no ave_tool_count the envelope cannot be recomputed (warning
+#       envelope_not_recomputable), because a missing artifact and a changed envelope look the same; with fewer tool artifacts than
+#       the count, the same warning; with more, an error envelope_mismatch; with exactly as many, each hash name the envelope carries
+#       is recomputed from the tools' ave_tool_name and digests of that name, and a difference is an error envelope_mismatch (a tool
+#       that lacks a name or that digest gives the warning for that hash name instead). A group with no tool artifacts is not judged,
+#       and two envelopes in one group are not recomputed because the tools cannot be told apart between them (warning).
+def _check_envelopes(artifacts, n, found):
+    groups = {}
+    for k, art in enumerate(artifacts):
+        art = _dict(art)
+        props = _dict(art.get("properties"))
+        scope = props.get("ave_digest_scope")
+        if scope not in ("tool", "tool-set"):
+            continue
+        uri, context = _dict(art.get("location")).get("uri"), props.get("ave_access_context")
+        key = (uri if isinstance(uri, str) else None, context if isinstance(context, str) else None)
+        groups.setdefault(key, {"sets": [], "tools": []})["sets" if scope == "tool-set" else "tools"].append(k)
+    for group in groups.values():
+        if not group["sets"] or not group["tools"]:
+            continue
+        if len(group["sets"]) > 1:
+            for k in group["sets"]:
+                found.add("warn", "envelope_not_recomputable", (n, k), f"runs[{n}].artifacts[{k}]: another envelope has the same server and access context, so the tool artifacts cannot be assigned to one of them and neither is recomputed")
+            continue
+        k = group["sets"][0]
+        art, where = _dict(artifacts[k]), f"runs[{n}].artifacts[{k}]"
+        props, hashes = _dict(art.get("properties")), _dict(art.get("hashes"))
+        if props.get("ave_digest_canonicalization") != "jcs-rfc8785":
+            continue
+        listed = len(group["tools"])
+        if "ave_tool_count" not in props:
+            found.add("warn", "envelope_not_recomputable", (n, k), f"{where} is an envelope with {listed} tool artifact(s) beside it but no ave_tool_count, so the checker cannot tell whether every tool is listed and does not recompute it")
+            continue
+        count = props["ave_tool_count"]
+        if not (type(count) is int and count >= 0):
+            continue
+        if listed > count:
+            found.add("error", "envelope_mismatch", (n, k), f"{where} counts {count} tool(s) in ave_tool_count but {listed} tool artifacts of the same server and access context are listed, so the count and the artifacts contradict each other")
+            continue
+        if listed < count:
+            found.add("warn", "envelope_not_recomputable", (n, k), f"{where} counts {count} tools but only {listed} tool artifact(s) are listed, so the envelope cannot be recomputed from them; a missing artifact and a changed envelope look the same")
+            continue
+        for algorithm in DIGEST_ALGORITHMS:
+            stored = hashes.get(algorithm)
+            if not (isinstance(stored, str) and SHA256.fullmatch(stored)):
+                continue
+            pairs = []
+            for tk in group["tools"]:
+                tool = _dict(artifacts[tk])
+                name, digest = _dict(tool.get("properties")).get("ave_tool_name"), _dict(tool.get("hashes")).get(algorithm)
+                if isinstance(name, str) and name and isinstance(digest, str) and SHA256.fullmatch(digest):
+                    pairs.append((name, digest))
+            computed = _envelope_digest(pairs, algorithm) if len(pairs) == listed else None
+            if computed is None:
+                found.add("warn", "envelope_not_recomputable", (n, k, algorithm), f"{where}: a tool artifact lacks an ave_tool_name or a valid hashes[\"{algorithm}\"], or a name cannot be written as UTF-8, so the {algorithm} envelope cannot be recomputed")
+            elif computed != stored:
+                found.add("error", "envelope_mismatch", (n, k, algorithm), f"{where}.hashes[\"{algorithm}\"] begins {stored[:12]} but the {algorithm} envelope recomputed from the {listed} tool artifact(s) of the same server and access context begins {computed[:12]}")
+
+
 # What: checks what the scan read and when, for one run, wherever the output says it
-# Why:  a finding describes a target at one moment; the scan time, the digest and the index that ties a result to its digest
-#       are only useful to a consumer if they are well formed. None of it is required, so only what is present is judged.
+# Why:  a finding describes a target at one moment; the scan time, the digest, the access it was read under and the index that
+#       ties a result to its digest are only useful to a consumer if they are well formed. None of it is required, so only what
+#       is present is judged.
 # How:  errors: an invocation's startTimeUtc or endTimeUtc that is not a UTC date and time; on an artifact that declares an
-#       ave_digest_* property, a sha-256 that is not 64 lowercase hex characters, or hashes that is not an object; an
-#       ave_digest_canonicalization other than jcs-rfc8785 or bytes; an artifactLocation.index on a result that does not
-#       point into the run's artifacts. Warnings: an invocation whose endTimeUtc is earlier than its startTimeUtc; an
-#       artifact that declares any ave_digest_* property but lacks the sha-256, the scope or the canonicalization. An artifact
-#       that declares no ave_digest_* property is an ordinary SARIF artifact: its hashes are not judged here at all.
+#       ave_digest_* property, a sha-256 or sha3-256 that is not 64 lowercase hex characters, or hashes that is not an object; an
+#       ave_digest_canonicalization other than jcs-rfc8785 or bytes; an ave_access_context that is not "anonymous" or
+#       "credentialed:<label>"; an ave_tool_name, ave_tool_name_position or ave_page_count of the wrong type or range, or an
+#       ave_digest_canonicalization other than bytes on a server-instructions digest; an
+#       artifactLocation.index on a result's locations or relatedLocations that does not point into the run's artifacts.
+#       Warnings: an invocation whose endTimeUtc is earlier than its startTimeUtc; an artifact that declares any ave_digest_*
+#       property but lacks a digest, the scope or the canonicalization, or is a per-tool digest (scope "tool") without
+#       ave_tool_name; an artifact that carries sha3-256 without sha-256 (digest_algorithm_not_interoperable); a credentialed
+#       label that looks like a credential; two per-tool artifacts of one server with the same tool name and position; an
+#       envelope that cannot be recomputed from the tool artifacts listed with it (envelope_not_recomputable). Also an error:
+#       an envelope that differs from the one recomputed from them (envelope_mismatch). An artifact that declares no ave_digest_* property is an ordinary
+#       SARIF artifact: its hashes are not judged here at all.
 def _check_scan_and_target(run, n, found):
     for j, inv in enumerate(_list(run.get("invocations"))):
         inv = _dict(inv)
@@ -435,6 +601,7 @@ def _check_scan_and_target(run, n, found):
         if _is_utc_time(start) and _is_utc_time(end) and _utc_key(end) < _utc_key(start):
             found.add("warn", "scan_time_reversed", (n, j), f"runs[{n}].invocations[{j}]: endTimeUtc {end!r} is earlier than startTimeUtc {start!r}, so one of the two is wrong and a consumer cannot tell how old a finding is")
     artifacts = _list(run.get("artifacts"))
+    tool_slots = {}
     for k, art in enumerate(artifacts):
         art, where = _dict(art), f"runs[{n}].artifacts[{k}]"
         props = _dict(art.get("properties"))
@@ -442,27 +609,53 @@ def _check_scan_and_target(run, n, found):
         hashes = art.get("hashes")
         if declares_digest and "hashes" in art and not isinstance(hashes, dict):
             found.add("error", "digest_malformed", (n, k), f"{where}.hashes is not an object")
-        elif declares_digest and isinstance(hashes, dict) and "sha-256" in hashes:
-            value = hashes["sha-256"]
-            if not (isinstance(value, str) and SHA256.fullmatch(value)):
-                found.add("error", "digest_malformed", (n, k), f"{where}.hashes[\"sha-256\"] is {repr(value)[:90]}, not 64 lowercase hex characters")
+        elif declares_digest and isinstance(hashes, dict):
+            for algorithm in DIGEST_ALGORITHMS:
+                if algorithm in hashes:
+                    value = hashes[algorithm]
+                    if not (isinstance(value, str) and SHA256.fullmatch(value)):
+                        found.add("error", "digest_malformed", (n, k) if algorithm == "sha-256" else (n, k, algorithm), f"{where}.hashes[\"{algorithm}\"] is {repr(value)[:90]}, not 64 lowercase hex characters")
         if "ave_digest_canonicalization" in props and props["ave_digest_canonicalization"] not in DIGEST_CANONICALIZATIONS:
             found.add("error", "digest_canonicalization_invalid", (n, k), f"{where}.properties.ave_digest_canonicalization is {props['ave_digest_canonicalization']!r}, not one of {' or '.join(DIGEST_CANONICALIZATIONS)}")
         if declares_digest:
             scope = props.get("ave_digest_scope")
             missing = [name for name, ok in (
-                ("hashes[\"sha-256\"]", _has_sha256(art)),
+                ("hashes[\"sha-256\"]", _has_digest(art)),
                 ("properties.ave_digest_scope", isinstance(scope, str) and bool(scope.strip())),
                 ("properties.ave_digest_canonicalization", "ave_digest_canonicalization" in props),
             ) if not ok]
             if missing:
                 found.add("warn", "digest_incomplete", (n, k), f"{where} declares a target digest but lacks {', '.join(missing)}: a digest only compares across tools when it says what was hashed and how")
+            if _has_digest(art) and not _has_sha256(art):
+                found.add("warn", "digest_algorithm_not_interoperable", (n, k), f"{where} carries hashes[\"sha3-256\"] without hashes[\"sha-256\"]: SARIF asks for sha-256 (3.24.11) and its hash-name registry has no SHA-3 name, so a consumer that computes only SHA-256 cannot verify this digest")
+            if scope == "tool" and "ave_tool_name" not in props:
+                found.add("warn", "digest_incomplete", (n, k, "tool"), f"{where} is a per-tool digest (ave_digest_scope \"tool\") but lacks properties.ave_tool_name, so a consumer cannot tell which tool it is")
+        if "ave_access_context" in props:
+            problem = _access_context_problem(props["ave_access_context"])
+            if problem:
+                found.add("error", "access_context_invalid", (n, k), f"{where}.properties.ave_access_context {problem}")
+            elif _label_looks_like_a_credential(props["ave_access_context"]):
+                found.add("warn", "access_context_token_like", (n, k), f"{where}.properties.ave_access_context has a label that looks like a credential (a token prefix or a long run of hex characters); the label names the access and never holds it, and a scan result is stored and shared (value not shown)")
+        for name, why in _tool_property_problems(props):
+            found.add("error", "digest_property_invalid", (n, k, name), f"{where}.properties.{name} {why}")
+        problem = _server_instructions_problem(props)
+        if problem:
+            found.add("error", "digest_property_invalid", (n, k, "ave_digest_canonicalization"), f"{where}.properties.ave_digest_canonicalization {problem}")
+        position = props.get("ave_tool_name_position", 0)
+        if props.get("ave_digest_scope") == "tool" and isinstance(props.get("ave_tool_name"), str) and type(position) is int:
+            slot = (_dict(art.get("location")).get("uri"), props["ave_tool_name"], position)
+            if slot in tool_slots:
+                found.add("warn", "tool_artifact_ambiguous", (n, slot), f"{where} has the same server, tool name and ave_tool_name_position as runs[{n}].artifacts[{tool_slots[slot]}], so a result cannot say which of the two tools it touched; tools with one name are told apart by position 0, 1, 2 and so on, in the order of their digests")
+            else:
+                tool_slots[slot] = k
+    _check_envelopes(artifacts, n, found)
     for i, res in enumerate(_list(run.get("results"))):
-        for j, loc in enumerate(_list(_dict(res).get("locations"))):
-            al = _dict(_dict(_dict(loc).get("physicalLocation")).get("artifactLocation"))
-            idx = al.get("index")
-            if "index" in al and not (type(idx) is int and (idx == -1 or 0 <= idx < len(artifacts))):
-                found.add("error", "artifact_index_unresolved", (n, repr(idx)), f"runs[{n}].results[{i}].locations[{j}]: artifactLocation.index is {idx!r}, which is not a position in runs[{n}].artifacts ({len(artifacts)} entries; SARIF 3.4.5)")
+        for field in ("locations", "relatedLocations"):
+            for j, loc in enumerate(_list(_dict(res).get(field))):
+                al = _dict(_dict(_dict(loc).get("physicalLocation")).get("artifactLocation"))
+                idx = al.get("index")
+                if "index" in al and not (type(idx) is int and (idx == -1 or 0 <= idx < len(artifacts))):
+                    found.add("error", "artifact_index_unresolved", (n, repr(idx)), f"runs[{n}].results[{i}].{field}[{j}]: artifactLocation.index is {idx!r}, which is not a position in runs[{n}].artifacts ({len(artifacts)} entries; SARIF 3.4.5)")
 
 
 # What: with --require-target, checks that a finding about an MCP server says what was read
